@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>每日任務</title>
+    <!-- iPad 加入主畫面 App (PWA) 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="每日任務">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#bae6fd">
+    <!-- 專屬可愛圖示（內嵌 SVG，不需額外圖檔） -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fbbf24'/%3E%3Cstop offset='100%25' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' font-size='96' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fbbf24'/%3E%3Cstop offset='100%25' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' font-size='96' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js (Cute sound effects) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .font-game {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+        }
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+        }
+        .quest-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .quest-card:active {
+            transform: scale(0.985);
+        }
+        .quest-card.completed {
+            background-color: #f0fdf4;
+            border-color: #86efac;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.35);
+            border-radius: 999px;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.28s ease-in-out 2;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.18s ease-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-14">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-4 border-sky-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- 標題與日期 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-2xl shadow-md border-2 border-amber-200 shrink-0">
+                        🏰
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-wide">每日任務</h1>
+                        <p id="today-date-label" class="text-xs font-bold text-slate-500">載入日期中...</p>
+                    </div>
+                </div>
+
+                <!-- 功能按鈕群 -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 bg-orange-100 border-2 border-orange-300 px-3 py-1.5 rounded-2xl" title="連續通關天數">
+                        <span class="text-base">🔥</span>
+                        <span id="header-streak" class="font-game font-black text-orange-800 text-base">0</span>
+                        <span class="text-xs font-black text-orange-700">天</span>
+                    </div>
+                    <button id="sound-toggle-btn" type="button" onclick="toggleSound()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 px-3 py-2 rounded-2xl text-sm font-bold" title="音效開關">
+                        <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                    </button>
+                    <button type="button" onclick="openQuizModal()" class="btn-3d bg-purple-500 hover:bg-purple-400 text-white border-2 border-purple-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-yellow-300"></i>
+                        <span>加分小遊戲</span>
+                    </button>
+                    <button type="button" onclick="openStatsModal()" class="btn-3d bg-indigo-500 hover:bg-indigo-400 text-white border-2 border-indigo-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-column"></i>
+                        <span>統計報表</span>
+                    </button>
+                    <button type="button" onclick="openPinModal()" class="btn-3d bg-slate-700 hover:bg-slate-600 text-white border-2 border-slate-900 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+                        <i class="fa-solid fa-gear"></i>
+                        <span class="hidden sm:inline">家長設定</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- 遊戲時間解鎖與倒數計時橫幅 -->
+        <section id="unlock-banner" class="bg-white rounded-3xl border-4 border-sky-200 shadow-lg p-5 sm:p-6 transition-all duration-300">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div class="flex-1 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div id="lock-icon-box" class="w-12 h-12 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-600 flex items-center justify-center text-2xl shrink-0">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <div>
+                            <h2 id="banner-title" class="text-lg sm:text-xl font-black text-slate-800">完成所有任務就能解鎖遊戲時間！</h2>
+                            <p id="banner-subtitle" class="text-xs sm:text-sm font-bold text-slate-500">加油！還差 0 項任務就通關囉！</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-black text-slate-600">
+                            <span id="progress-label-text">今日冒險進度：0 / 0</span>
+                            <span id="progress-percent" class="font-game text-sky-600">0%</span>
+                        </div>
+                        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200">
+                            <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+                        <span class="bg-sky-50 text-sky-700 border border-sky-200 px-3 py-1 rounded-full">
+                            🎯 基礎遊戲時間：<span id="base-mins-val">30</span> 分鐘
+                        </span>
+                        <span class="bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 rounded-full">
+                            ⚡ 加分題獎勵：+<span id="bonus-mins-val">0</span> 分鐘
+                        </span>
+                        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
+                            🎮 今日可玩總時間：<span id="total-mins-val">30</span> 分鐘
+                        </span>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-64 shrink-0 flex flex-col items-center gap-2">
+                    <div id="locked-placeholder" class="w-full bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center">
+                        <div class="text-2xl mb-1">⏳</div>
+                        <div class="text-xs font-black text-slate-500">先完成今日所有任務<br>才會開啟計時器喔！</div>
+                    </div>
+
+                    <div id="unlocked-area" class="w-full hidden space-y-2">
+                        <button type="button" onclick="openTimerModal()"
+                            class="w-full btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-700 rounded-2xl py-3.5 px-4 font-black text-base flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-gamepad text-xl"></i>
+                            <span>開始遊戲時間倒數</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 每日任務清單區 -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <span>📋</span>
+                    <span id="checklist-heading">今日任務清單</span>
+                </h3>
+                <span id="checklist-hint" class="text-xs font-bold text-slate-500">點擊卡片即可打勾完成</span>
+            </div>
+
+            <div id="task-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- JS 動態產生 -->
+            </div>
+
+            <div id="empty-tasks-msg" class="hidden bg-white rounded-3xl border-2 border-dashed border-slate-300 p-10 text-center text-slate-500 font-bold">
+                這一天沒有安排任何任務！如需調整，請家長點擊右上角「家長設定」。
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================
+         Modal 1: 遊戲時間倒數計時器
+    =========================================== -->
+    <div id="timer-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="animate-pop bg-white rounded-3xl border-4 border-emerald-300 max-w-md w-full p-6 text-center shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <span class="bg-emerald-100 text-emerald-700 text-xs font-black px-3 py-1 rounded-full">🎮 快樂遊戲時間</span>
+                <button type="button" onclick="closeTimerModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+            </div>
+            <div>
+                <p class="text-xs font-bold text-slate-500 mb-1">剩餘倒數時間</p>
+                <div id="timer-display" class="font-game text-6xl font-bold text-slate-800 tracking-wider my-2">30:00</div>
+                <p id="timer-status-text" class="text-sm font-black text-emerald-600">準備好就按下開始吧！</p>
+            </div>
+            <div class="flex items-center justify-center gap-3">
+                <button id="timer-start-pause-btn" type="button" onclick="toggleTimer()"
+                    class="flex-1 btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-700 rounded-2xl py-3 font-black text-base">
+                    <i class="fa-solid fa-play mr-1"></i> 開始
+                </button>
+                <button type="button" onclick="resetTimer()"
+                    class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 border-2 border-slate-400 rounded-2xl py-3 px-5 font-black text-base">
+                    <i class="fa-solid fa-rotate-left"></i> 重置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Modal 2: 加分小遊戲（4 大主科）
+    =========================================== -->
+    <div id="quiz-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="animate-pop bg-white rounded-3xl border-4 border-purple-300 max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-500 to-fuchsia-500 px-5 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">⚡</span>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-black">加分小遊戲：四年級課業挑戰</h3>
+                        <p class="text-xs font-bold text-purple-100">答對 1 題賺 +<span id="quiz-per-q-label">2</span> 分鐘遊戲時間！</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeQuizModal()" class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 text-white font-black">✕</button>
+            </div>
+
+            <div class="bg-purple-50 px-5 py-3 border-b-2 border-purple-100 space-y-2.5">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-black">
+                    <span class="text-purple-800">今日答對：<span id="quiz-correct-today" class="font-game text-base">0</span> / <span id="quiz-limit-today" class="font-game text-base">5</span> 題</span>
+                    <span class="bg-yellow-100 text-yellow-800 border border-yellow-300 px-3 py-0.5 rounded-full">
+                        已賺 +<span id="quiz-earned-today" class="font-game">0</span> 分鐘
+                    </span>
+                </div>
+                <div id="quiz-subject-tabs" class="flex flex-wrap gap-2"></div>
+                <div id="quiz-scope-summary" class="text-[11px] font-bold text-purple-700 bg-white/85 border border-purple-200 rounded-xl px-3 py-1.5 leading-relaxed"></div>
+            </div>
+
+            <div id="quiz-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Modal 3: 統計報表
+    =========================================== -->
+    <div id="stats-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="animate-pop bg-white rounded-3xl border-4 border-indigo-300 max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-500 to-sky-500 px-5 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-chart-column text-2xl"></i>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-black">統計報表</h3>
+                        <p class="text-xs font-bold text-indigo-100">追蹤每週、每月與今年的任務達成率</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeStatsModal()" class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 text-white font-black">✕</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-6">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 text-center">
+                        <div class="text-xs font-bold text-sky-700">本週達成率</div>
+                        <div id="stat-week-rate" class="font-game text-2xl sm:text-3xl font-bold text-sky-800 mt-1">0%</div>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5 text-center">
+                        <div class="text-xs font-bold text-emerald-700">本月達成率</div>
+                        <div id="stat-month-rate" class="font-game text-2xl sm:text-3xl font-bold text-emerald-800 mt-1">0%</div>
+                    </div>
+                    <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3.5 text-center">
+                        <div class="text-xs font-bold text-purple-700">今年達成率</div>
+                        <div id="stat-year-rate" class="font-game text-2xl sm:text-3xl font-bold text-purple-800 mt-1">0%</div>
+                    </div>
+                    <div class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-3.5 text-center">
+                        <div class="text-xs font-bold text-orange-700">連續通關天數</div>
+                        <div class="font-game text-2xl sm:text-3xl font-bold text-orange-800 mt-1"><span id="stat-streak-days">0</span> 天</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+                    <h4 class="text-sm font-black text-slate-700 mb-3">📊 近 7 天完成進度</h4>
+                    <div id="chart-week-bars" class="grid grid-cols-7 gap-2 items-end h-36 pt-4"></div>
+                </div>
+
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                        <h4 class="text-sm font-black text-slate-700">📅 本月每日通關紀錄</h4>
+                        <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span>無紀錄</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-300 inline-block"></span>部分完成</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>全數通關</span>
+                        </div>
+                    </div>
+                    <div id="chart-month-grid" class="grid grid-cols-7 gap-1.5"></div>
+                </div>
+
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+                    <h4 class="text-sm font-black text-slate-700 mb-3">📈 今年各月份達成率趨勢</h4>
+                    <div id="chart-year-bars" class="grid grid-cols-12 gap-1.5 items-end h-32 pt-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Modal 4: 家長密碼驗證
+    =========================================== -->
+    <div id="pin-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div id="pin-card" class="animate-pop bg-white rounded-3xl border-4 border-slate-300 max-w-xs w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-slate-800">🔐 家長密碼驗證</h3>
+                <button type="button" onclick="closePinModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+            </div>
+            <p class="text-xs font-bold text-slate-500">請輸入 4 位數家長密碼</p>
+            <input id="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+                class="w-full text-center text-2xl font-game tracking-[0.5em] py-3 rounded-2xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none">
+            <p id="pin-error" class="text-xs font-black text-red-500 hidden">密碼錯誤，請再試一次！</p>
+            <button type="button" onclick="verifyPin()" class="w-full btn-3d bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-950 rounded-2xl py-3 font-black">
+                進入家長設定
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Modal 5: 家長設定（星期排程 + 出題範圍）
+    =========================================== -->
+    <div id="parent-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="animate-pop bg-white rounded-3xl border-4 border-slate-300 max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-slate-800 px-5 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-xl text-amber-400"></i>
+                    <h3 class="text-lg font-black">家長設定</h3>
+                </div>
+                <button type="button" onclick="closeParentModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+            </div>
+
+            <!-- 頁籤切換 -->
+            <div class="bg-slate-100 px-5 py-2.5 flex gap-2 border-b-2 border-slate-200">
+                <button type="button" id="ptab-tasks" onclick="switchParentTab('tasks')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 transition">
+                    📅 任務與星期排程
+                </button>
+                <button type="button" id="ptab-scopes" onclick="switchParentTab('scopes')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 transition">
+                    🎯 加分題出題範圍
+                </button>
+            </div>
+
+            <!-- 頁籤內容 1：任務與星期排程 -->
+            <div id="pcontent-tasks" class="p-5 overflow-y-auto flex-1 space-y-5">
+                <!-- 遊戲時間與加分設定（整齊 4 格） -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 space-y-1.5">
+                        <label class="block text-xs font-black text-sky-800">🎮 每日基礎遊戲時間</label>
+                        <select id="set-base-mins" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-sky-300 bg-white font-black text-sm">
+                            <option value="0">0 分鐘</option>
+                            <option value="10">10 分鐘</option>
+                            <option value="15">15 分鐘</option>
+                            <option value="20">20 分鐘</option>
+                            <option value="25">25 分鐘</option>
+                            <option value="30">30 分鐘</option>
+                        </select>
+                        <div id="set-per-task-hint" class="text-[10px] font-bold text-sky-700/90">自動依今日任務數均分</div>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5">
+                        <label class="block text-xs font-black text-emerald-800 mb-1.5">⏱️ 每日遊戲時間上限</label>
+                        <select id="set-max-mins" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-emerald-300 bg-white font-black text-sm">
+                            <option value="20">20 分鐘</option>
+                            <option value="30">30 分鐘</option>
+                            <option value="45">45 分鐘</option>
+                            <option value="60">60 分鐘</option>
+                        </select>
+                    </div>
+                    <div class="bg-fuchsia-50 border-2 border-fuchsia-200 rounded-2xl p-3.5">
+                        <label class="block text-xs font-black text-fuchsia-800 mb-1.5">🎯 每日加分題上限</label>
+                        <select id="set-bonus-limit" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-fuchsia-300 bg-white font-black text-sm">
+                            <option value="10">10 題</option>
+                            <option value="20">20 題</option>
+                            <option value="40">40 題</option>
+                            <option value="60">60 題</option>
+                        </select>
+                    </div>
+                    <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3.5">
+                        <label class="block text-xs font-black text-purple-800 mb-1.5">⚡ 答對 1 題加分</label>
+                        <select id="set-bonus-mins" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-purple-300 bg-white font-black text-sm">
+                            <option value="0.5">0.5 分鐘</option>
+                            <option value="1">1 分鐘</option>
+                            <option value="2">2 分鐘</option>
+                            <option value="3">3 分鐘</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 新增任務區（含星期快速勾選） -->
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="text-sm font-black text-slate-800">➕ 新增任務</div>
+                    <div class="flex gap-2">
+                        <input id="new-task-icon" type="text" value="⭐" maxlength="2" class="w-12 text-center rounded-xl border-2 border-slate-300 text-lg font-bold focus:outline-none bg-white">
+                        <input id="new-task-title" type="text" placeholder="輸入新任務名稱..." class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold focus:border-sky-500 focus:outline-none bg-white">
+                        <button type="button" onclick="addTask()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 px-4 py-2 rounded-xl text-sm font-black shrink-0">新增</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5" id="new-task-days-bar"></div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setNewTaskDaysPreset('all')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-black">每天</button>
+                            <button type="button" onclick="setNewTaskDaysPreset('weekdays')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-black">一~五</button>
+                            <button type="button" onclick="setNewTaskDaysPreset('weekend')" class="px-2.5 py-1 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-black">六~日</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 任務列表（每項都有一～日七顆圓形按鈕） -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-black text-slate-800">📋 任務排程清單（點擊星期圓鈕即可開關）</h4>
+                    </div>
+                    <div id="parent-task-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- 管理工具按鈕 -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t-2 border-slate-100">
+                    <button type="button" onclick="restoreDefaultTasks()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 py-2.5 px-2 rounded-xl text-xs font-black">恢復預設清單</button>
+                    <button type="button" onclick="resetTodayProgress()" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 py-2.5 px-2 rounded-xl text-xs font-black">重置今日進度</button>
+                    <button type="button" onclick="generateSampleHistory()" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border-2 border-indigo-300 py-2.5 px-2 rounded-xl text-xs font-black">產生測試紀錄</button>
+                    <button type="button" onclick="clearHistory()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 py-2.5 px-2 rounded-xl text-xs font-black">清除歷史紀錄</button>
+                </div>
+
+                <!-- 修改家長登入密碼 -->
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2.5">
+                    <div class="text-sm font-black text-slate-800">🔐 修改家長登入密碼</div>
+                    <p class="text-[11px] font-bold text-slate-500">設定新的 4 位數數字密碼（修改後下次登入即生效）。</p>
+                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                        <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="輸入新 4 位數密碼"
+                            class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-game tracking-widest focus:border-slate-600 focus:outline-none bg-white text-center">
+                        <input id="confirm-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="再次確認新密碼"
+                            class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-game tracking-widest focus:border-slate-600 focus:outline-none bg-white text-center">
+                        <button type="button" onclick="changeParentPin()" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-black shrink-0">
+                            儲存新密碼
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 備份與還原（匯出 / 匯入 JSON） -->
+                <div class="bg-emerald-50/70 border-2 border-emerald-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-black text-emerald-900">💾 資料備份與還原</div>
+                            <p class="text-[11px] font-bold text-emerald-700">可將所有任務、設定與統計報表匯出成檔案備份，或還原到其他裝置。</p>
+                        </div>
+                        <label class="flex items-center gap-2 bg-white border border-emerald-300 rounded-xl px-3 py-1.5 cursor-pointer text-xs font-black text-emerald-800 shrink-0">
+                            <input type="checkbox" id="set-auto-export" onchange="saveParentSettings()" class="accent-emerald-600 w-4 h-4">
+                            <span>每日通關時自動下載備份</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="exportBackup(false)" class="btn-3d bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-800 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>匯出備份檔 (.json)</span>
+                        </button>
+                        <button type="button" onclick="triggerImportBackup()" class="btn-3d bg-white hover:bg-emerald-50 text-emerald-800 border-2 border-emerald-400 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>匯入還原備份檔</span>
+                        </button>
+                        <input type="file" id="import-file-input" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 頁籤內容 2：加分題出題範圍 -->
+            <div id="pcontent-scopes" class="hidden p-5 overflow-y-auto flex-1 space-y-4">
+                <p class="text-xs font-bold text-slate-500">勾選小朋友今日要練習的課次或單元，加分小遊戲將嚴格只從已勾選的範圍內隨機出題（自動儲存）。</p>
+                <div id="parent-scope-container" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
+        <div id="toast-text" class="bg-slate-800 text-white text-sm font-black px-5 py-2.5 rounded-full shadow-xl border-2 border-slate-600">
+            通知訊息
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 常數、預設任務（精準順序）與 4 大主科題庫
+        // ==========================================
+        const STORAGE_KEY = 'daily_quest_board_v6';
+        const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 顯示順序：一 二 三 四 五 六 日
+        const WEEKDAY_SHORT = { 0: '日', 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' };
+        const WEEKDAY_FULL = { 0: '星期日', 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五', 6: '星期六' };
+
+        const DEFAULT_TASKS = [
+            { id: 't1', icon: '⏰', title: '早上不賴床', done: false, days: [1, 2, 3, 4, 5] },
+            { id: 't2', icon: '🏫', title: '準時出門 (上學 / 上課 / 出門)', done: false, days: [1, 2, 3, 4, 5] },
+            { id: 't3', icon: '🎒', title: '回家洗手、放書包與便當盒', done: false, days: [1, 2, 3, 4, 5] },
+            { id: 't4', icon: '✏️', title: '完成回家作業', done: false, days: [1, 2, 3, 4, 5] },
+            { id: 't5', icon: '📖', title: '抄寫明天的聯絡簿', done: false, days: [1, 2, 3, 4, 5] },
+            { id: 't6', icon: '🔤', title: '完成英文作業', done: false, days: [1, 2, 3, 4, 5] },
+            { id: 't7', icon: '🧹', title: '收拾餐桌與地板，保持整齊', done: false, days: [0, 1, 2, 3, 4, 5, 6] },
+            { id: 't8', icon: '💊', title: '定時吃藥', done: false, days: [0, 1, 2, 3, 4, 5, 6] },
+            { id: 't9', icon: '🌙', title: '前一天十點十分前上床', done: false, days: [0, 1, 2, 3, 4, 5, 6] },
+            { id: 't10', icon: '🧺', title: '整理10樣亂丟的物品', done: false, days: [0, 1, 2, 3, 4, 5, 6] }
+        ];
+
+        const QUIZ_SUBJECTS = [
+            { id: 'all', name: '全部', icon: '🌟', badge: '' },
+            { id: 'chinese', name: '國語文', icon: '📖', badge: '南一' },
+            { id: 'math', name: '數學', icon: '🧮', badge: '康軒' },
+            { id: 'science', name: '自然科學', icon: '🔬', badge: '南一' },
+            { id: 'social', name: '社會', icon: '🗺️', badge: '翰林' }
+        ];
+
+        const QUIZ_SCOPES = {
+            chinese: [
+                { id: 'c_L1', label: 'L1 最美的風景' },
+                { id: 'c_L2', label: 'L2 海邊的悄悄話' },
+                { id: 'c_L3', label: 'L3 走進老街' },
+                { id: 'c_L4', label: 'L4 紙船印象' },
+                { id: 'c_L5', label: 'L5 棉花糖雲朵' },
+                { id: 'c_L6', label: 'L6 飛翔的蒲公英' },
+                { id: 'c_L7', label: 'L7 小小發明家' },
+                { id: 'c_L8', label: 'L8 阿公的菜園' },
+                { id: 'c_L9', label: 'L9 奇幻森林' },
+                { id: 'c_L10', label: 'L10 老鼠嫁女兒' },
+                { id: 'c_L11', label: 'L11 豆粥婆婆' },
+                { id: 'c_L12', label: 'L12 戴斗笠的地藏' }
+            ],
+            math: [
+                { id: 'm_big', label: '一億以內的數' },
+                { id: 'm_mul', label: '整數的乘法' },
+                { id: 'm_angle', label: '角度' },
+                { id: 'm_div', label: '整數的除法' },
+                { id: 'm_tri', label: '三角形' },
+                { id: 'm_frac', label: '分數' },
+                { id: 'm_dec', label: '小數' }
+            ],
+            science: [
+                { id: 's_u1', label: '第一單元 地球的夥伴日月星辰' },
+                { id: 's_u2', label: '第二單元 水中世界' },
+                { id: 's_u3', label: '第三單元 光和能源' },
+                { id: 's_u4', label: '第四單元 電路好好玩' }
+            ],
+            social: [
+                { id: 'so_u1', label: '第一單元 閱讀生活中的地圖' },
+                { id: 'so_u2', label: '第二單元 高低起伏的地形與氣候' },
+                { id: 'so_u3', label: '第三單元 家鄉人口的變化' },
+                { id: 'so_u4', label: '第四單元 家鄉的多元文化' }
+            ]
+        };
+
+        const QUIZ_QUESTIONS = [
+            // 國語文（南一）L1 ~ L12
+            { id: 'c_q1', subject: 'chinese', scopeId: 'c_L1', unit: '國語文（南一）｜L1 最美的風景', q: '在《最美的風景》中，除了自然景色外，最讓人感動的風景往往是什麼？', options: ['昂貴的建築物', '人與人之間的友善與關懷', '熱鬧的百貨公司', '最新的玩具'], answer: 1, explain: '最美的風景往往不只是自然景觀，而是人與人之間溫暖的笑容與互助！' },
+            { id: 'c_q2', subject: 'chinese', scopeId: 'c_L2', unit: '國語文（南一）｜L2 海邊的悄悄話', q: '「海浪輕輕拍打著沙灘，好像在對我說悄悄話。」運用了哪一種修辭法？', options: ['擬人法（轉化）', '排比法', '設問法', '誇飾法'], answer: 0, explain: '把海浪當作人一樣會「說悄悄話」，讓畫面更生動有感情。' },
+            { id: 'c_q3', subject: 'chinese', scopeId: 'c_L3', unit: '國語文（南一）｜L3 走進老街', q: '走進家鄉老街時，我們可以透過什麼來認識過去的生活與歷史？', options: ['只看手機', '觀察古早建築、招牌與傳統工藝', '快速跑過', '一直玩遊戲'], answer: 1, explain: '老街保留了許多先民的建築特色與傳統技藝，是認識家鄉文化的好地方。' },
+            { id: 'c_q4', subject: 'chinese', scopeId: 'c_L4', unit: '國語文（南一）｜L4 紙船印象', q: '作者看到「紙船」時，最容易聯想到什麼？', options: ['下雨天的煩惱', '童年玩耍的回憶與長輩的關愛', '考試的分數', '學校的鐘聲'], answer: 1, explain: '小小的紙船承載了童年的歡笑，以及家人陪伴自己成長的溫暖回憶。' },
+            { id: 'c_q5', subject: 'chinese', scopeId: 'c_L5', unit: '國語文（南一）｜L5 棉花糖雲朵', q: '「天空中的雲朵像一團一團軟綿綿的棉花糖。」運用了哪一種修辭法？', options: ['譬喻法', '倒裝法', '引用法', '層遞法'], answer: 0, explain: '用「像」把雲朵比喻成棉花糖，這是常見的譬喻法！' },
+            { id: 'c_q6', subject: 'chinese', scopeId: 'c_L6', unit: '國語文（南一）｜L6 飛翔的蒲公英', q: '蒲公英的種子是靠什麼力量飛到遠方生長的？', options: ['流水沖走', '風的力量', '小狗挖掘', '自己走路'], answer: 1, explain: '蒲公英有像降落傘一樣的白色絨毛，能隨風飄散到遠方繁殖。' },
+            { id: 'c_q7', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 小小發明家', q: '想要成為「小小發明家」，最重要的習慣是什麼？', options: ['遇到問題就放棄', '細心觀察生活、勇敢動手嘗試', '每天只睡覺', '完全不看書'], answer: 1, explain: '許多實用的發明，都是從細心觀察生活中的不便，並不斷動手改進而來的！' },
+            { id: 'c_q8', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 阿公的菜園', q: '下列哪個成語最適合形容農夫在菜園裡辛勤工作？', options: ['不勞而獲', '汗流浹背', '守株待兔', '畫蛇添足'], answer: 1, explain: '「汗流浹背」形容非常辛勤勞動，汗水都流濕了背部。' },
+            { id: 'c_q9', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 奇幻森林', q: '作者常透過什麼讓故事中的森林看起來神祕又迷人？', options: ['細膩的感官描寫與想像力', '重複同一句話', '只寫數字', '省略所有形容詞'], answer: 0, explain: '運用視覺、聽覺、嗅覺等感官描寫，能讓讀者彷彿走進奇幻森林裡！' },
+            { id: 'c_q10', subject: 'chinese', scopeId: 'c_L10', unit: '國語文（南一）｜L10 老鼠嫁女兒', q: '《老鼠嫁女兒》中，鼠爸爸最後發現誰才是最適合當女婿的人？', options: ['太陽', '烏雲', '大牆壁', '另一隻強壯的老鼠'], answer: 3, explain: '太陽怕烏雲、烏雲怕風、風怕牆，而牆卻怕老鼠打洞！最後發現還是同類老鼠最厲害。' },
+            { id: 'c_q11', subject: 'chinese', scopeId: 'c_L11', unit: '國語文（南一）｜L11 豆粥婆婆', q: '《豆粥婆婆》中，婆婆最後靠什麼打敗想要吃掉她的老虎？', options: ['拿掃把趕跑牠', '和栗子、螃蟹、石臼等好朋友合作', '躲進地底下', '煮辣湯'], answer: 1, explain: '善良的婆婆平時照顧大家，後來獲得好朋友們同心協力幫忙，成功擊退老虎！' },
+            { id: 'c_q12', subject: 'chinese', scopeId: 'c_L12', unit: '國語文（南一）｜L12 戴斗笠的地藏', q: '《戴斗笠的地藏》中，老爺爺把斗笠送給地藏菩薩，展現了什麼美德？', options: ['愛慕虛榮', '善良有愛心', '粗心大意', '貪心不足'], answer: 1, explain: '老爺爺寧願自己淋雪也不讓地藏菩薩受凍，這份善良為他帶來了溫暖的回報。' },
+            // 數學（康軒）
+            { id: 'm1', subject: 'math', scopeId: 'm_big', unit: '數學（康軒）｜一億以內的數', q: '「一千萬」後面再加一個 0，變成哪一個數？', options: ['十萬', '一百萬', '一億', '十億'], answer: 2, explain: '10 個一千萬就是「一億」（100,000,000）。' },
+            { id: 'm2', subject: 'math', scopeId: 'm_mul', unit: '數學（康軒）｜整數的乘法', q: '125 × 8 的計算結果是多少？', options: ['900', '1000', '1200', '1080'], answer: 1, explain: '125 × 8 = 1000，這是很好記的常用算式喔！' },
+            { id: 'm3', subject: 'math', scopeId: 'm_angle', unit: '數學（康軒）｜角度', q: '比直角（90 度）小，且大於 0 度的角叫做？', options: ['銳角', '鈍角', '平角', '周角'], answer: 0, explain: '小於 90 度是「銳角」，等於 90 度是「直角」，大於 90 度且小於 180 度是「鈍角」。' },
+            { id: 'm4', subject: 'math', scopeId: 'm_div', unit: '數學（康軒）｜整數的除法', q: '把 180 枝鉛筆平分給 9 個小組，每組可以分到幾枝？', options: ['18 枝', '20 枝', '22 枝', '24 枝'], answer: 1, explain: '180 ÷ 9 = 20（枝）。' },
+            { id: 'm5', subject: 'math', scopeId: 'm_tri', unit: '數學（康軒）｜三角形', q: '三條邊都是 6 公分的三角形叫做什麼三角形？', options: ['正三角形', '直角三角形', '不等邊三角形', '鈍角三角形'], answer: 0, explain: '三條邊一樣長叫做「正三角形」，三個角也都是 60 度！' },
+            { id: 'm6', subject: 'math', scopeId: 'm_frac', unit: '數學（康軒）｜分數', q: '3/8 + 2/8 等於多少？', options: ['5/8', '5/16', '3/8', '6/8'], answer: 0, explain: '同分母分數相加，分母不變、分子相加：3/8 + 2/8 = 5/8。' },
+            { id: 'm7', subject: 'math', scopeId: 'm_dec', unit: '數學（康軒）｜小數', q: '0.4 + 0.7 等於多少？', options: ['0.11', '1.1', '1.01', '11'], answer: 1, explain: '4 個 0.1 加上 7 個 0.1 是 11 個 0.1，也就是 1.1。' },
+            // 自然科學（南一）
+            { id: 's1', subject: 'science', scopeId: 's_u1', unit: '自然科學（南一）｜第一單元 地球的夥伴日月星辰', q: '農曆每個月「十五」左右，夜晚最容易看到哪種月相？', options: ['新月（朔）', '上弦月', '滿月（望）', '下弦月'], answer: 2, explain: '農曆十五左右是「滿月」，月亮看起來又圓又亮！' },
+            { id: 's2', subject: 'science', scopeId: 's_u2', unit: '自然科學（南一）｜第二單元 水中世界', q: '布袋蓮能漂浮在水面上，主要靠哪一個特殊構造？', options: ['長長的氣根', '膨大、內部有氣室的葉柄', '會分泌蠟質的花瓣', '又硬又粗的樹幹'], answer: 1, explain: '布袋蓮的葉柄膨大像氣球一樣充滿空氣，能幫助它漂浮在水面上！' },
+            { id: 's3', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '在空氣中，如果沒有遇到鏡子或障礙物，光會怎麼行進？', options: ['轉彎行進', '像波浪前進', '直線行進', '繞圓圈前進'], answer: 2, explain: '光在均勻介質（如空氣）中會「直線前進」。' },
+            { id: 's4', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '兩顆燈泡用「並聯」連接，其中一顆壞了，另一顆會？', options: ['一起熄滅', '仍然繼續發亮', '立刻燒毀', '會變成閃爍'], answer: 1, explain: '並聯有多條獨立道路，一條斷了電流仍能走另一條！' },
+            // 社會（翰林）
+            { id: 'so1', subject: 'social', scopeId: 'so_u1', unit: '社會（翰林）｜第一單元 閱讀生活中的地圖', q: '地圖上用不同圖案表示學校、公園、醫院的地方叫做？', options: ['比例尺', '圖例', '方位標', '標題'], answer: 1, explain: '「圖例」是地圖的翻譯官，說明各種符號代表的設施！' },
+            { id: 'so2', subject: 'social', scopeId: 'so_u2', unit: '社會（翰林）｜第二單元 高低起伏的地形與氣候', q: '四周高、中間低平，看起來像碗公的地形叫做？', options: ['平原', '高原', '盆地', '台地'], answer: 2, explain: '例如臺北盆地與臺中盆地就是典型的盆地地形！' },
+            { id: 'so3', subject: 'social', scopeId: 'so_u3', unit: '社會（翰林）｜第三單元 家鄉人口的變化', q: '老年人口變多、出生的小朋友變少，這種現象稱為？', options: ['人口爆炸', '高齡化與少子化', '都市擴張', '氣候變遷'], answer: 1, explain: '臺灣目前正面臨高齡化與少子化的人口變化趨勢。' },
+            { id: 'so4', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '臺灣街頭常見珍珠奶茶、客家擂茶、越南河粉，展現了什麼特色？', options: ['只有一種食物', '多元文化融合', '氣候乾燥', '交通不便'], answer: 1, explain: '不同族群的交流讓臺灣的飲食與節慶非常豐富多元！' }
+        ];
+
+        // ==========================================
+        // 2. 全域狀態變數
+        // ==========================================
+        let appState = null;
+        let hasCelebratedToday = false;
+        let timerInterval = null;
+        let timerSecondsLeft = 0;
+        let isTimerRunning = false;
+        let currentQuizSubject = 'all';
+        let currentQuestion = null;
+        let hasAnsweredCurrent = false;
+        let parentTab = 'tasks';
+        let newTaskDays = [0, 1, 2, 3, 4, 5, 6];
+        let toastTimer = null;
+        let usedQuestionIds = new Set(); // 記錄已做過的靜態題目，確保一輪內不重複
+
+        // 動態數學題目產生器（每個單元都能產生無限多道不重複題目）
+        function generateMathQuestion(scopeId) {
+            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            const shuffle = (arr) => {
+                const a = [...arr];
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [a[i], a[j]] = [a[j], a[i]];
+                }
+                return a;
+            };
+            const makeOptions = (correct, wrongs) => {
+                const unique = [correct, ...wrongs.filter(w => w !== correct)];
+                while (unique.length < 4) unique.push(String(Number(correct) + rand(1, 9)));
+                const opts = shuffle(unique.slice(0, 4).map(String));
+                return { options: opts, answer: opts.indexOf(String(correct)) };
+            };
+
+            const id = 'm_dyn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+            if (scopeId === 'm_big') {
+                const mode = rand(0, 2);
+                if (mode === 0) {
+                    const a = rand(1, 9);
+                    const b = rand(1, 9);
+                    const val = a * 10000000 + b * 10000;
+                    const opt = makeOptions(val.toLocaleString(), [
+                        (a * 1000000 + b * 10000).toLocaleString(),
+                        (a * 10000000 + b * 1000).toLocaleString(),
+                        (a * 100000000 + b * 10000).toLocaleString()
+                    ]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜一億以內的數', q: `${a} 個千萬和 ${b} 個萬合起來是多少？`, ...opt, explain: `${a} 個千萬是 ${(a * 10000000).toLocaleString()}，加上 ${b} 個萬 ${(b * 10000).toLocaleString()}，共 ${val.toLocaleString()}。` };
+                } else if (mode === 1) {
+                    const a = rand(2, 9);
+                    const opt = makeOptions(`${a}000萬`, [`${a}00萬`, `${a}億`, `${a}0萬`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜一億以內的數', q: `${a * 10} 個一百萬合起來是多少？`, ...opt, explain: `10 個一百萬是一千萬，所以 ${a * 10} 個一百萬就是 ${a} 千萬（${a}000萬）。` };
+                } else {
+                    const a = rand(10, 99);
+                    const b = rand(10, 99);
+                    const ans = a + b;
+                    const opt = makeOptions(`${ans}萬`, [`${ans + 10}萬`, `${ans - 1}萬`, `${ans}千`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜一億以內的數', q: `${a} 萬 ＋ ${b} 萬 ＝ 多少？`, ...opt, explain: `單位都是「萬」，直接相加：${a} + ${b} = ${ans}，所以是 ${ans} 萬。` };
+                }
+            }
+
+            if (scopeId === 'm_mul') {
+                const a = rand(12, 98);
+                const b = rand(11, 29);
+                const ans = a * b;
+                const opt = makeOptions(ans, [ans + a, ans - b, ans + 10, ans - 10]);
+                return { id, subject: 'math', scopeId, unit: '數學（康軒）｜整數的乘法', q: `${a} × ${b} 的計算結果是多少？`, ...opt, explain: `可以把 ${b} 拆成十位與個位來算，${a} × ${b} = ${ans}。` };
+            }
+
+            if (scopeId === 'm_angle') {
+                const mode = rand(0, 2);
+                if (mode === 0) {
+                    const deg = rand(15, 85);
+                    const opt = makeOptions('銳角', ['直角', '鈍角', '平角']);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜角度', q: `一個 ${deg} 度的角叫做什麼角？`, ...opt, explain: `大於 0 度且小於 90 度的角叫做「銳角」。` };
+                } else if (mode === 1) {
+                    const deg = rand(95, 170);
+                    const opt = makeOptions('鈍角', ['銳角', '直角', '周角']);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜角度', q: `一個 ${deg} 度的角叫做什麼角？`, ...opt, explain: `大於 90 度且小於 180 度的角叫做「鈍角」。` };
+                } else {
+                    const a = rand(25, 75);
+                    const ans = 180 - a;
+                    const opt = makeOptions(`${ans} 度`, [`${ans + 10} 度`, `${90 - a} 度`, `${ans - 10} 度`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜角度', q: `一個平角是 180 度，扣掉 ${a} 度後還剩下幾度？`, ...opt, explain: `180° - ${a}° = ${ans}°。` };
+                }
+            }
+
+            if (scopeId === 'm_div') {
+                const b = rand(4, 15);
+                const qAns = rand(6, 25);
+                const a = b * qAns;
+                const opt = makeOptions(qAns, [qAns + 1, qAns - 1, qAns + 2, qAns + 3]);
+                return { id, subject: 'math', scopeId, unit: '數學（康軒）｜整數的除法', q: `把 ${a} 顆糖果平分給 ${b} 個人，每人可以分到幾顆？`, ...opt, explain: `${a} ÷ ${b} = ${qAns}（顆）。` };
+            }
+
+            if (scopeId === 'm_tri') {
+                const mode = rand(0, 1);
+                if (mode === 0) {
+                    const a = rand(30, 80);
+                    const b = rand(30, 80);
+                    const ans = 180 - a - b;
+                    const opt = makeOptions(`${ans} 度`, [`${ans + 10} 度`, `${ans - 10} 度`, `${180 - a} 度`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜三角形', q: `三角形內角和是 180 度，已知其中兩角是 ${a}° 和 ${b}°，第三個角是幾度？`, ...opt, explain: `180° - ${a}° - ${b}° = ${ans}°。` };
+                } else {
+                    const s = rand(4, 12);
+                    const opt = makeOptions(`${s * 3} 公分`, [`${s * 2} 公分`, `${s * 4} 公分`, `${s + 3} 公分`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜三角形', q: `一個邊長 ${s} 公分的正三角形，周長是多少公分？`, ...opt, explain: `正三角形三邊一樣長，所以周長是 ${s} × 3 = ${s * 3} 公分。` };
+                }
+            }
+
+            if (scopeId === 'm_frac') {
+                const denom = rand(5, 12);
+                const a = rand(1, denom - 2);
+                const b = rand(1, denom - a);
+                const opt = makeOptions(`${a + b}/${denom}`, [`${a + b}/${denom * 2}`, `${a + b + 1}/${denom}`, `${Math.max(1, a + b - 1)}/${denom}`]);
+                return { id, subject: 'math', scopeId, unit: '數學（康軒）｜分數', q: `${a}/${denom} ＋ ${b}/${denom} 等於多少？`, ...opt, explain: `同分母分數相加，分母不變、分子相加：${a}/${denom} + ${b}/${denom} = ${a + b}/${denom}。` };
+            }
+
+            // m_dec 小數
+            const d1 = rand(1, 35);
+            const d2 = rand(1, 35);
+            const ans = ((d1 + d2) / 10).toFixed(1);
+            const opt = makeOptions(ans, [((d1 + d2 + 1) / 10).toFixed(1), ((d1 + d2 - 1) / 10).toFixed(1), ((d1 + d2) / 100).toFixed(2)]);
+            return { id, subject: 'math', scopeId: 'm_dec', unit: '數學（康軒）｜小數', q: `${(d1 / 10).toFixed(1)} ＋ ${(d2 / 10).toFixed(1)} 等於多少？`, ...opt, explain: `小數點對齊相加，${(d1 / 10).toFixed(1)} + ${(d2 / 10).toFixed(1)} = ${ans}。` };
+        }
+
+        // ==========================================
+        // 3. 音效、慶祝特效與通用工具
+        // ==========================================
+        function playCheckSound() {
+            if (!appState || !appState.soundEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    const synth = new Tone.Synth().toDestination();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                }
+            } catch (e) {}
+        }
+
+        function playUncheckSound() {
+            if (!appState || !appState.soundEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    const synth = new Tone.Synth().toDestination();
+                    synth.triggerAttackRelease('G3', '16n', Tone.now());
+                }
+            } catch (e) {}
+        }
+
+        function playVictorySound() {
+            if (!appState || !appState.soundEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '8n', now);
+                    synth.triggerAttackRelease('E5', '8n', now + 0.12);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.24);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.36);
+                }
+            } catch (e) {}
+        }
+
+        function fireConfetti() {
+            try {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+                }
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            const text = document.getElementById('toast-text');
+            if (!el || !text) return;
+            text.textContent = msg;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ==========================================
+        // 4. 資料讀寫、日期與跨日重置
+        // ==========================================
+        function getDateKey(dateObj) {
+            const d = dateObj || new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDisplayDate(dateObj) {
+            const d = dateObj || new Date();
+            return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日（${WEEKDAY_FULL[d.getDay()]}）`;
+        }
+
+        function getDefaultSelectedScopes() {
+            const res = {};
+            Object.keys(QUIZ_SCOPES).forEach(sub => {
+                res[sub] = QUIZ_SCOPES[sub].map(item => item.id);
+            });
+            return res;
+        }
+
+        function getDefaultState() {
+            return {
+                lastDate: getDateKey(new Date()),
+                pin: '0000',
+                soundEnabled: true,
+                autoExportOnComplete: false,
+                baseGameMinutes: 20,
+                maxGameMinutes: 30,
+                bonusMinutesPerQuestion: 0.5,
+                dailyBonusLimit: 20,
+                todayBonusCorrect: 0,
+                streak: 0,
+                lastCompletedDate: null,
+                tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
+                selectedScopes: getDefaultSelectedScopes(),
+                history: {},
+                wrongQuestionsQueue: [] // 錯題複習佇列：{ key, question, dueDate }
+            };
+        }
+
+        function loadState() {
+            const todayKey = getDateKey(new Date());
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appState = Object.assign(getDefaultState(), JSON.parse(raw));
+                } else {
+                    appState = getDefaultState();
+                }
+            } catch (e) {
+                appState = getDefaultState();
+            }
+
+            if (!Array.isArray(appState.tasks)) {
+                appState.tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+            }
+            if (!appState.selectedScopes || typeof appState.selectedScopes !== 'object') {
+                appState.selectedScopes = getDefaultSelectedScopes();
+            }
+            if (!appState.history || typeof appState.history !== 'object') {
+                appState.history = {};
+            }
+            if (!Array.isArray(appState.wrongQuestionsQueue)) {
+                appState.wrongQuestionsQueue = [];
+            }
+
+            // 跨日自動重置勾選與加分題計數
+            if (appState.lastDate !== todayKey) {
+                appState.tasks.forEach(t => { t.done = false; });
+                appState.todayBonusCorrect = 0;
+                appState.lastDate = todayKey;
+                hasCelebratedToday = false;
+                saveState();
+            }
+
+            // 若今天原本就已全部完成，避免重新整理時重複播放慶祝動畫
+            const todayTasks = getTasksForDay(new Date().getDay());
+            if (todayTasks.length > 0 && todayTasks.every(t => t.done)) {
+                hasCelebratedToday = true;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function getTasksForDay(dayNum) {
+            if (!appState || !Array.isArray(appState.tasks)) return [];
+            return appState.tasks.filter(t => Array.isArray(t.days) && t.days.includes(dayNum));
+        }
+
+        function getBonusMinutesEarned() {
+            const correct = (appState && appState.todayBonusCorrect) || 0;
+            const perQ = (appState && appState.bonusMinutesPerQuestion !== undefined) ? appState.bonusMinutesPerQuestion : 0.5;
+            return Math.round(correct * perQ * 10) / 10;
+        }
+
+        function getMinutesPerTaskForToday() {
+            const todayTasks = getTasksForDay(new Date().getDay());
+            const total = todayTasks.length;
+            const base = appState.baseGameMinutes ?? 20;
+            if (total === 0 || base <= 0) return 0;
+            return Math.round((base / total) * 10) / 10;
+        }
+
+        function getEarnedBaseMinutes() {
+            const todayTasks = getTasksForDay(new Date().getDay());
+            const total = todayTasks.length;
+            const doneCount = todayTasks.filter(t => t.done).length;
+            const base = appState.baseGameMinutes ?? 20;
+            if (total === 0 || doneCount === 0 || base <= 0) return 0;
+            if (doneCount === total) return base;
+            return Math.round(((base * doneCount) / total) * 10) / 10;
+        }
+
+        function getTotalGameMinutes() {
+            const cap = appState.maxGameMinutes ?? 30;
+            const total = getEarnedBaseMinutes() + getBonusMinutesEarned();
+            return Math.min(cap, Math.round(total * 10) / 10);
+        }
+
+        function recordTodayHistory() {
+            const today = new Date();
+            const todayKey = getDateKey(today);
+            const tasks = getTasksForDay(today.getDay());
+            const total = tasks.length;
+            const done = tasks.filter(t => t.done).length;
+            const allDone = total > 0 && done === total;
+
+            if (!appState.history) appState.history = {};
+            appState.history[todayKey] = { done, total, allDone };
+
+            if (allDone && appState.lastCompletedDate !== todayKey) {
+                const yesterday = new Date(today);
+                yesterday.setDate(today.getDate() - 1);
+                const yKey = getDateKey(yesterday);
+                if (appState.lastCompletedDate === yKey) {
+                    appState.streak = (appState.streak || 0) + 1;
+                } else {
+                    appState.streak = 1;
+                }
+                appState.lastCompletedDate = todayKey;
+            }
+        }
+
+        // ==========================================
+        // 5. 主畫面渲染（僅顯示今日任務）
+        // ==========================================
+        function renderAll() {
+            const todayDay = new Date().getDay();
+            const tasks = getTasksForDay(todayDay);
+            const total = tasks.length;
+            const done = tasks.filter(t => t.done).length;
+            const remaining = Math.max(0, total - done);
+            const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+            const allDone = total > 0 && done === total;
+
+            document.getElementById('today-date-label').textContent = formatDisplayDate(new Date());
+            document.getElementById('header-streak').textContent = appState.streak || 0;
+            document.getElementById('sound-icon').className = appState.soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-slate-400';
+
+            // 解鎖橫幅
+            document.getElementById('base-mins-val').textContent = getEarnedBaseMinutes();
+            document.getElementById('bonus-mins-val').textContent = getBonusMinutesEarned();
+            document.getElementById('total-mins-val').textContent = getTotalGameMinutes();
+
+            document.getElementById('progress-label-text').textContent = `今日冒險進度：${done} / ${total}`;
+            document.getElementById('progress-percent').textContent = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+
+            const banner = document.getElementById('unlock-banner');
+            const lockBox = document.getElementById('lock-icon-box');
+            const title = document.getElementById('banner-title');
+            const subtitle = document.getElementById('banner-subtitle');
+            const lockedPh = document.getElementById('locked-placeholder');
+            const unlockedArea = document.getElementById('unlocked-area');
+
+            if (allDone) {
+                banner.classList.remove('border-sky-200');
+                banner.classList.add('border-emerald-400', 'bg-emerald-50/40');
+                lockBox.className = 'w-12 h-12 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-emerald-600 flex items-center justify-center text-2xl shrink-0';
+                lockBox.innerHTML = '<i class="fa-solid fa-lock-open"></i>';
+                title.textContent = '🎉 恭喜通關！遊戲時間已解鎖！';
+                subtitle.textContent = `今天的所有任務都完成囉，可以開始 ${getTotalGameMinutes()} 分鐘遊戲時間！`;
+                lockedPh.classList.add('hidden');
+                unlockedArea.classList.remove('hidden');
+
+                if (!hasCelebratedToday) {
+                    hasCelebratedToday = true;
+                    fireConfetti();
+                    playVictorySound();
+                    if (appState.autoExportOnComplete) {
+                        setTimeout(() => exportBackup(true), 600);
+                    }
+                }
+            } else {
+                banner.classList.add('border-sky-200');
+                banner.classList.remove('border-emerald-400', 'bg-emerald-50/40');
+                lockBox.className = 'w-12 h-12 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-600 flex items-center justify-center text-2xl shrink-0';
+                lockBox.innerHTML = '<i class="fa-solid fa-lock"></i>';
+                title.textContent = '完成所有任務就能解鎖遊戲時間！';
+                subtitle.textContent = total === 0 ? '今天沒有安排任務。' : `加油！還差 ${remaining} 項任務就通關囉！`;
+                lockedPh.classList.remove('hidden');
+                unlockedArea.classList.add('hidden');
+            }
+
+            // 任務清單
+            document.getElementById('checklist-heading').textContent = `今日任務清單（${WEEKDAY_FULL[todayDay]}）`;
+            document.getElementById('checklist-hint').textContent = '點擊卡片即可打勾完成';
+
+            const container = document.getElementById('task-list-container');
+            const emptyMsg = document.getElementById('empty-tasks-msg');
+
+            if (tasks.length === 0) {
+                container.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+            } else {
+                emptyMsg.classList.add('hidden');
+                container.innerHTML = tasks.map(task => {
+                    const isChecked = task.done;
+                    return `
+                        <button type="button" onclick="toggleTask('${escapeHtml(task.id)}')"
+                            class="quest-card text-left w-full p-4 sm:p-5 rounded-3xl border-4 flex items-center gap-4 shadow-sm cursor-pointer
+                            ${isChecked ? 'completed border-emerald-300 bg-emerald-50' : 'bg-white border-slate-200 hover:border-sky-300'}">
+                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 border-2
+                                ${isChecked ? 'bg-emerald-100 border-emerald-300' : 'bg-sky-50 border-sky-200'}">
+                                ${escapeHtml(task.icon)}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-base sm:text-lg font-black leading-snug ${isChecked ? 'line-through text-emerald-700/70' : 'text-slate-800'}">
+                                    ${escapeHtml(task.title)}
+                                </div>
+                            </div>
+                            <div class="w-10 h-10 rounded-full border-4 flex items-center justify-center shrink-0 transition-all
+                                ${isChecked ? 'bg-emerald-500 border-emerald-600 text-white scale-110' : 'bg-slate-50 border-slate-300 text-transparent'}">
+                                <i class="fa-solid fa-check text-lg"></i>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+        }
+
+        function toggleTask(taskId) {
+            const task = (appState.tasks || []).find(t => t.id === taskId);
+            if (!task) return;
+            task.done = !task.done;
+            if (task.done) playCheckSound(); else playUncheckSound();
+            recordTodayHistory();
+            saveState();
+            renderAll();
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            saveState();
+            renderAll();
+            if (appState.soundEnabled) playCheckSound();
+        }
+
+        // ==========================================
+        // 6. 遊戲時間倒數計時器
+        // ==========================================
+        function openTimerModal() {
+            if (!isTimerRunning) resetTimer();
+            document.getElementById('timer-modal').classList.remove('hidden');
+            document.getElementById('timer-modal').classList.add('flex');
+        }
+
+        function closeTimerModal() {
+            document.getElementById('timer-modal').classList.add('hidden');
+            document.getElementById('timer-modal').classList.remove('flex');
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timerSecondsLeft / 60);
+            const s = timerSecondsLeft % 60;
+            document.getElementById('timer-display').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-start-pause-btn');
+            const status = document.getElementById('timer-status-text');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> 繼續';
+                status.textContent = '已暫停計時';
+            } else {
+                if (timerSecondsLeft <= 0) resetTimer();
+                isTimerRunning = true;
+                btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> 暫停';
+                status.textContent = '計時中... 記得適時休息眼睛喔！';
+                timerInterval = setInterval(() => {
+                    timerSecondsLeft--;
+                    updateTimerDisplay();
+                    if (timerSecondsLeft <= 0) {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> 重新開始';
+                        status.textContent = '⏰ 時間到囉！請放下平板休息一下吧！';
+                        playVictorySound();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerSecondsLeft = getTotalGameMinutes() * 60;
+            updateTimerDisplay();
+            const btn = document.getElementById('timer-start-pause-btn');
+            const status = document.getElementById('timer-status-text');
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> 開始';
+            if (status) status.textContent = '準備好就按下開始吧！';
+        }
+
+        // ==========================================
+        // 7. 加分小遊戲（嚴格依照勾選範圍出題）
+        // ==========================================
+        function openQuizModal() {
+            renderQuizHeader();
+            renderQuizSubjectTabs();
+            renderQuizScopeSummary();
+            pickNextQuestion();
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            document.getElementById('quiz-modal').classList.add('flex');
+        }
+
+        function closeQuizModal() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.remove('flex');
+        }
+
+        function renderQuizHeader() {
+            const perQ = appState.bonusMinutesPerQuestion ?? 0.5;
+            const correct = appState.todayBonusCorrect || 0;
+            const limit = appState.dailyBonusLimit || 20;
+            document.getElementById('quiz-per-q-label').textContent = perQ;
+            document.getElementById('quiz-correct-today').textContent = correct;
+            document.getElementById('quiz-limit-today').textContent = limit;
+            document.getElementById('quiz-earned-today').textContent = getBonusMinutesEarned();
+        }
+
+        function renderQuizSubjectTabs() {
+            document.getElementById('quiz-subject-tabs').innerHTML = QUIZ_SUBJECTS.map(sub => {
+                const active = sub.id === currentQuizSubject;
+                return `
+                    <button type="button" onclick="selectQuizSubject('${sub.id}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-black border-2 transition active:scale-95 flex items-center gap-1
+                        ${active ? 'bg-purple-500 text-white border-purple-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-purple-100/50'}">
+                        <span>${sub.icon}</span>
+                        <span>${sub.name}</span>
+                        ${sub.badge ? `<span class="opacity-80 text-[10px]">(${sub.badge})</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectQuizSubject(subId) {
+            currentQuizSubject = subId;
+            renderQuizSubjectTabs();
+            renderQuizScopeSummary();
+            pickNextQuestion();
+        }
+
+        function renderQuizScopeSummary() {
+            const el = document.getElementById('quiz-scope-summary');
+            const scopes = appState.selectedScopes || getDefaultSelectedScopes();
+            if (currentQuizSubject === 'all') {
+                const parts = ['chinese', 'math', 'science', 'social'].map(sub => {
+                    const meta = QUIZ_SUBJECTS.find(s => s.id === sub);
+                    const total = QUIZ_SCOPES[sub].length;
+                    const sel = scopes[sub] || [];
+                    if (sel.length === 0) return `${meta.name}(未勾選)`;
+                    if (sel.length === total) return `${meta.name}(全部)`;
+                    return `${meta.name}(${sel.length}/${total})`;
+                });
+                el.textContent = `📌 今日出題範圍：${parts.join(' ｜ ')}`;
+            } else {
+                const meta = QUIZ_SUBJECTS.find(s => s.id === currentQuizSubject);
+                const sel = scopes[currentQuizSubject] || [];
+                const labels = sel.map(id => {
+                    const found = (QUIZ_SCOPES[currentQuizSubject] || []).find(i => i.id === id);
+                    return found ? found.label : '';
+                }).filter(Boolean);
+                el.textContent = labels.length > 0
+                    ? `📌 ${meta.name}（${meta.badge}）範圍：${labels.join('、')}`
+                    : `⚠️ ${meta.name}目前未勾選任何出題範圍，請至家長設定勾選！`;
+            }
+        }
+
+        function pickNextQuestion() {
+            hasAnsweredCurrent = false;
+            const scopes = appState.selectedScopes || getDefaultSelectedScopes();
+            const todayKey = getDateKey(new Date());
+
+            // 1. 優先檢查今天（含以前）到期的錯題複習
+            if (Array.isArray(appState.wrongQuestionsQueue) && appState.wrongQuestionsQueue.length > 0) {
+                const dueIdx = appState.wrongQuestionsQueue.findIndex(item =>
+                    item.dueDate <= todayKey &&
+                    (currentQuizSubject === 'all' || item.question.subject === currentQuizSubject)
+                );
+                if (dueIdx >= 0) {
+                    const dueItem = appState.wrongQuestionsQueue[dueIdx];
+                    currentQuestion = { ...dueItem.question, _isReview: true, _reviewKey: dueItem.key };
+                    renderQuestionCard();
+                    return;
+                }
+            }
+
+            // 2. 檢查目前允許出題的科目與範圍
+            const activeSubjects = (currentQuizSubject === 'all' ? ['chinese', 'math', 'science', 'social'] : [currentQuizSubject])
+                .filter(sub => (scopes[sub] || []).length > 0);
+
+            if (activeSubjects.length === 0) {
+                currentQuestion = null;
+                document.getElementById('quiz-body').innerHTML = `
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-8 text-center space-y-2">
+                        <div class="text-4xl">📭</div>
+                        <h4 class="text-base font-black text-amber-900">目前沒有符合的出題範圍</h4>
+                        <p class="text-xs font-bold text-amber-700">請家長進入「家長設定 → 加分題出題範圍」勾選至少一個課次或單元喔！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 平均分配科目：從目前有勾選的科目中隨機挑 1 科
+            const chosenSub = activeSubjects[Math.floor(Math.random() * activeSubjects.length)];
+            const subScopes = scopes[chosenSub] || [];
+
+            if (chosenSub === 'math') {
+                // 數學使用無限動態出題引擎，並平均隨機挑選一個單元
+                const chosenScope = subScopes[Math.floor(Math.random() * subScopes.length)];
+                currentQuestion = generateMathQuestion(chosenScope);
+                renderQuestionCard();
+                return;
+            }
+
+            // 國語、自然、社會：從靜態題庫中使用「防重複洗牌機制」
+            const pool = QUIZ_QUESTIONS.filter(q => q.subject === chosenSub && subScopes.includes(q.scopeId));
+            let available = pool.filter(q => !usedQuestionIds.has(q.id));
+            if (available.length === 0) {
+                // 這一科的範圍已經全做過一輪，自動重置該科紀錄
+                pool.forEach(q => usedQuestionIds.delete(q.id));
+                available = pool;
+            }
+
+            currentQuestion = available[Math.floor(Math.random() * available.length)];
+            if (currentQuestion) usedQuestionIds.add(currentQuestion.id);
+            renderQuestionCard();
+        }
+
+        function renderQuestionCard() {
+            const limitReached = (appState.todayBonusCorrect || 0) >= (appState.dailyBonusLimit || 20);
+            const reviewBadge = currentQuestion._isReview
+                ? `<span class="inline-block bg-rose-100 text-rose-700 border border-rose-300 text-xs font-black px-2.5 py-0.5 rounded-full ml-1.5">🔄 錯題複習</span>`
+                : '';
+            document.getElementById('quiz-body').innerHTML = `
+                ${limitReached ? `<div class="bg-yellow-50 border-2 border-yellow-300 rounded-2xl p-3 text-center text-xs sm:text-sm font-black text-yellow-800">🎉 今日加分獎勵已拿滿！還是可以繼續練習喔！</div>` : ''}
+                <div class="bg-purple-50/70 border-2 border-purple-200 rounded-3xl p-4 sm:p-5">
+                    <div class="mb-3 flex flex-wrap items-center gap-1">
+                        <span class="inline-block bg-purple-200/80 text-purple-900 text-xs font-black px-3 py-1 rounded-full">${escapeHtml(currentQuestion.unit)}</span>
+                        ${reviewBadge}
+                    </div>
+                    <h4 class="text-base sm:text-xl font-black text-slate-800 leading-relaxed">${escapeHtml(currentQuestion.q)}</h4>
+                </div>
+                <div class="grid grid-cols-1 gap-2.5">
+                    ${currentQuestion.options.map((opt, idx) => `
+                        <button type="button" id="quiz-opt-${idx}" onclick="answerQuestion(${idx})"
+                            class="w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-purple-400 font-black text-slate-700 text-sm sm:text-base transition flex items-center gap-3 shadow-sm">
+                            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-game text-sm shrink-0">${['A','B','C','D'][idx]}</span>
+                            <span>${escapeHtml(opt)}</span>
+                        </button>
+                    `).join('')}
+                </div>
+                <div id="quiz-feedback" class="hidden space-y-3"></div>
+            `;
+        }
+
+        function answerQuestion(idx) {
+            if (hasAnsweredCurrent || !currentQuestion) return;
+            hasAnsweredCurrent = true;
+            const isCorrect = idx === currentQuestion.answer;
+
+            currentQuestion.options.forEach((_, i) => {
+                const btn = document.getElementById(`quiz-opt-${i}`);
+                if (btn) btn.classList.add('pointer-events-none');
+            });
+
+            const correctBtn = document.getElementById(`quiz-opt-${currentQuestion.answer}`);
+            if (correctBtn) {
+                correctBtn.className = 'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-black text-emerald-800 text-sm sm:text-base flex items-center gap-3 shadow-sm';
+            }
+
+            let rewardBadge = '';
+            if (isCorrect) {
+                playVictorySound();
+                fireConfetti();
+                // 若是錯題複習且答對了，就從錯題佇列中移除
+                if (currentQuestion._isReview && Array.isArray(appState.wrongQuestionsQueue)) {
+                    appState.wrongQuestionsQueue = appState.wrongQuestionsQueue.filter(item => item.key !== currentQuestion._reviewKey);
+                    saveState();
+                }
+                const cap = appState.maxGameMinutes ?? 30;
+                if ((appState.todayBonusCorrect || 0) < (appState.dailyBonusLimit || 20) && getTotalGameMinutes() < cap) {
+                    appState.todayBonusCorrect = (appState.todayBonusCorrect || 0) + 1;
+                    resetTimer();
+                    saveState();
+                    renderAll();
+                    renderQuizHeader();
+                    rewardBadge = `<span class="inline-block ml-1 bg-yellow-300 text-yellow-900 px-2.5 py-0.5 rounded-full text-xs">遊戲時間 +${appState.bonusMinutesPerQuestion ?? 0.5} 分鐘！</span>`;
+                } else {
+                    rewardBadge = `<span class="inline-block ml-1 bg-emerald-200 text-emerald-900 px-2.5 py-0.5 rounded-full text-xs">已達上限（練習成功！）</span>`;
+                }
+            } else {
+                playUncheckSound();
+                // 答錯時加入「隔天」的錯題複習佇列
+                if (!Array.isArray(appState.wrongQuestionsQueue)) appState.wrongQuestionsQueue = [];
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const tomorrowKey = getDateKey(tomorrow);
+                const qKey = currentQuestion._isReview ? currentQuestion._reviewKey : currentQuestion.id;
+                const cleanQ = { ...currentQuestion };
+                delete cleanQ._isReview;
+                delete cleanQ._reviewKey;
+                const existingIdx = appState.wrongQuestionsQueue.findIndex(item => item.key === qKey);
+                if (existingIdx >= 0) {
+                    appState.wrongQuestionsQueue[existingIdx].dueDate = tomorrowKey;
+                } else {
+                    appState.wrongQuestionsQueue.push({ key: qKey, question: cleanQ, dueDate: tomorrowKey });
+                }
+                saveState();
+
+                const chosenBtn = document.getElementById(`quiz-opt-${idx}`);
+                if (chosenBtn) {
+                    chosenBtn.className = 'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-red-400 bg-red-50 font-black text-red-700 text-sm sm:text-base flex items-center gap-3 shadow-sm';
+                }
+            }
+
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden');
+            fb.innerHTML = `
+                <div class="rounded-2xl border-2 p-4 ${isCorrect ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300'}">
+                    <div class="font-black text-sm sm:text-base mb-1 ${isCorrect ? 'text-emerald-700' : 'text-amber-800'}">
+                        ${isCorrect ? '🎉 答對了！太棒了！' : '💡 差一點點！正確答案是 ' + ['A','B','C','D'][currentQuestion.answer]}
+                        ${rewardBadge}
+                    </div>
+                    <p class="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed"><strong>小老師解析：</strong>${escapeHtml(currentQuestion.explain)}</p>
+                    ${!isCorrect ? '<p class="text-[11px] font-black text-rose-600 mt-1.5">📌 這題已加入明天的「錯題複習」，明天再來挑戰一次吧！</p>' : ''}
+                </div>
+                <button type="button" onclick="pickNextQuestion()" class="w-full btn-3d bg-purple-500 hover:bg-purple-400 text-white border-2 border-purple-700 font-black text-base py-3 rounded-2xl">
+                    再挑戰下一題 ➡
+                </button>
+            `;
+        }
+
+        // ==========================================
+        // 8. 統計報表
+        // ==========================================
+        function openStatsModal() {
+            renderStats();
+            document.getElementById('stats-modal').classList.remove('hidden');
+            document.getElementById('stats-modal').classList.add('flex');
+        }
+
+        function closeStatsModal() {
+            document.getElementById('stats-modal').classList.add('hidden');
+            document.getElementById('stats-modal').classList.remove('flex');
+        }
+
+        function getHistoryRate(entry) {
+            if (!entry || !entry.total) return 0;
+            return Math.round((entry.done / entry.total) * 100);
+        }
+
+        function renderStats() {
+            const history = appState.history || {};
+            const today = new Date();
+            const curYear = today.getFullYear();
+            const curMonth = today.getMonth();
+
+            let weekSum = 0, weekCount = 0;
+            const weekEntries = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const entry = history[key];
+                const rate = entry ? getHistoryRate(entry) : 0;
+                if (entry) { weekSum += rate; weekCount++; }
+                weekEntries.push({ label: WEEKDAY_SHORT[d.getDay()], rate, hasData: !!entry });
+            }
+
+            const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
+            let monthSum = 0, monthCount = 0;
+            const monthCells = [];
+            for (let day = 1; day <= daysInMonth; day++) {
+                const key = `${curYear}-${String(curMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const entry = history[key];
+                const rate = entry ? getHistoryRate(entry) : null;
+                if (entry) { monthSum += rate; monthCount++; }
+                monthCells.push({ day, rate });
+            }
+
+            let yearSum = 0, yearCount = 0;
+            const yearMonths = [];
+            for (let m = 0; m < 12; m++) {
+                let mSum = 0, mCnt = 0;
+                const dim = new Date(curYear, m + 1, 0).getDate();
+                for (let d = 1; d <= dim; d++) {
+                    const key = `${curYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    if (history[key]) {
+                        const r = getHistoryRate(history[key]);
+                        mSum += r; mCnt++; yearSum += r; yearCount++;
+                    }
+                }
+                yearMonths.push({ label: `${m + 1}月`, rate: mCnt ? Math.round(mSum / mCnt) : 0, hasData: mCnt > 0 });
+            }
+
+            document.getElementById('stat-week-rate').textContent = `${weekCount ? Math.round(weekSum / weekCount) : 0}%`;
+            document.getElementById('stat-month-rate').textContent = `${monthCount ? Math.round(monthSum / monthCount) : 0}%`;
+            document.getElementById('stat-year-rate').textContent = `${yearCount ? Math.round(yearSum / yearCount) : 0}%`;
+            document.getElementById('stat-streak-days').textContent = appState.streak || 0;
+
+            document.getElementById('chart-week-bars').innerHTML = weekEntries.map(e => `
+                <div class="flex flex-col items-center h-full justify-end gap-1">
+                    <span class="text-[10px] font-bold text-slate-500">${e.hasData ? e.rate + '%' : '-'}</span>
+                    <div class="w-full max-w-[36px] bg-slate-200 rounded-t-xl overflow-hidden flex items-end h-24">
+                        <div class="w-full rounded-t-xl ${e.rate === 100 ? 'bg-emerald-500' : (e.rate > 0 ? 'bg-sky-400' : 'bg-transparent')}" style="height:${e.rate}%"></div>
+                    </div>
+                    <span class="text-xs font-black text-slate-600">${e.label}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('chart-month-grid').innerHTML = monthCells.map(c => {
+                let cls = 'bg-slate-200 text-slate-500';
+                if (c.rate !== null) {
+                    cls = c.rate === 100 ? 'bg-emerald-500 text-white' : (c.rate > 0 ? 'bg-amber-300 text-amber-900' : 'bg-slate-300 text-slate-600');
+                }
+                return `<div class="aspect-square rounded-lg flex items-center justify-center text-xs font-black ${cls}">${c.day}</div>`;
+            }).join('');
+
+            document.getElementById('chart-year-bars').innerHTML = yearMonths.map(m => `
+                <div class="flex flex-col items-center h-full justify-end gap-1">
+                    <div class="w-full bg-slate-200 rounded-t-lg overflow-hidden flex items-end h-20">
+                        <div class="w-full rounded-t-lg ${m.rate >= 80 ? 'bg-purple-500' : 'bg-indigo-400'}" style="height:${m.hasData ? m.rate : 0}%"></div>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-500">${m.label}</span>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 9. 家長密碼與設定（星期排程）
+        // ==========================================
+        function openPinModal() {
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+            document.getElementById('pin-modal').classList.remove('hidden');
+            document.getElementById('pin-modal').classList.add('flex');
+            setTimeout(() => document.getElementById('pin-input').focus(), 100);
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+            document.getElementById('pin-modal').classList.remove('flex');
+        }
+
+        function verifyPin() {
+            const val = document.getElementById('pin-input').value.trim();
+            if (val === (appState.pin || '0000')) {
+                closePinModal();
+                openParentModal();
+            } else {
+                const card = document.getElementById('pin-card');
+                document.getElementById('pin-error').classList.remove('hidden');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+            }
+        }
+
+        function openParentModal() {
+            document.getElementById('set-base-mins').value = String(appState.baseGameMinutes ?? 20);
+            document.getElementById('set-max-mins').value = String(appState.maxGameMinutes ?? 30);
+            document.getElementById('set-bonus-mins').value = String(appState.bonusMinutesPerQuestion ?? 0.5);
+            document.getElementById('set-bonus-limit').value = String(appState.dailyBonusLimit || 20);
+            updatePerTaskHint();
+            const autoExportEl = document.getElementById('set-auto-export');
+            if (autoExportEl) autoExportEl.checked = !!appState.autoExportOnComplete;
+            renderNewTaskDaysBar();
+            renderParentTaskList();
+            renderParentScopes();
+            switchParentTab(parentTab);
+            document.getElementById('parent-modal').classList.remove('hidden');
+            document.getElementById('parent-modal').classList.add('flex');
+        }
+
+        function closeParentModal() {
+            document.getElementById('parent-modal').classList.add('hidden');
+            document.getElementById('parent-modal').classList.remove('flex');
+        }
+
+        function switchParentTab(tab) {
+            parentTab = tab;
+            const tBtn = document.getElementById('ptab-tasks');
+            const sBtn = document.getElementById('ptab-scopes');
+            const tContent = document.getElementById('pcontent-tasks');
+            const sContent = document.getElementById('pcontent-scopes');
+            if (tab === 'tasks') {
+                tBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 bg-slate-800 text-white border-slate-900 transition';
+                sBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 bg-white text-slate-600 border-slate-300 transition';
+                tContent.classList.remove('hidden');
+                sContent.classList.add('hidden');
+            } else {
+                sBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 bg-purple-600 text-white border-purple-800 transition';
+                tBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 bg-white text-slate-600 border-slate-300 transition';
+                sContent.classList.remove('hidden');
+                tContent.classList.add('hidden');
+            }
+        }
+
+        function updatePerTaskHint() {
+            const hint = document.getElementById('set-per-task-hint');
+            if (!hint) return;
+            const total = getTasksForDay(new Date().getDay()).length;
+            const perTask = getMinutesPerTaskForToday();
+            if (total === 0) {
+                hint.textContent = '今日無安排任務';
+            } else {
+                hint.textContent = `今日 ${total} 項，每項自動 +${perTask} 分鐘`;
+            }
+        }
+
+        function saveParentSettings() {
+            const parsedBase = parseFloat(document.getElementById('set-base-mins').value);
+            appState.baseGameMinutes = isNaN(parsedBase) ? 20 : Math.max(0, parsedBase);
+            const parsedMax = parseFloat(document.getElementById('set-max-mins').value);
+            appState.maxGameMinutes = isNaN(parsedMax) ? 30 : Math.max(0, parsedMax);
+            const parsedBonus = parseFloat(document.getElementById('set-bonus-mins').value);
+            appState.bonusMinutesPerQuestion = isNaN(parsedBonus) ? 0.5 : parsedBonus;
+            appState.dailyBonusLimit = parseInt(document.getElementById('set-bonus-limit').value, 10) || 20;
+            const autoExportEl = document.getElementById('set-auto-export');
+            if (autoExportEl) appState.autoExportOnComplete = autoExportEl.checked;
+            updatePerTaskHint();
+            resetTimer();
+            saveState();
+            renderAll();
+            showToast('設定已儲存！');
+        }
+
+        function renderNewTaskDaysBar() {
+            document.getElementById('new-task-days-bar').innerHTML = WEEKDAY_ORDER.map(d => {
+                const active = newTaskDays.includes(d);
+                return `
+                    <button type="button" onclick="toggleNewTaskDay(${d})"
+                        class="w-8 h-8 rounded-full text-xs font-black border-2 transition
+                        ${active ? 'bg-sky-500 text-white border-sky-700' : 'bg-white text-slate-400 border-slate-300'}">
+                        ${WEEKDAY_SHORT[d]}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleNewTaskDay(d) {
+            const idx = newTaskDays.indexOf(d);
+            if (idx >= 0) newTaskDays.splice(idx, 1); else newTaskDays.push(d);
+            renderNewTaskDaysBar();
+        }
+
+        function setNewTaskDaysPreset(preset) {
+            if (preset === 'all') newTaskDays = [0, 1, 2, 3, 4, 5, 6];
+            else if (preset === 'weekdays') newTaskDays = [1, 2, 3, 4, 5];
+            else newTaskDays = [0, 6];
+            renderNewTaskDaysBar();
+        }
+
+        function renderParentTaskList() {
+            const container = document.getElementById('parent-task-list');
+            if (!appState.tasks.length) {
+                container.innerHTML = '<div class="text-xs font-bold text-slate-400 text-center py-6">目前沒有任何任務</div>';
+                return;
+            }
+            container.innerHTML = appState.tasks.map((t, idx) => `
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <input type="text" value="${escapeHtml(t.icon)}" maxlength="2"
+                            onchange="updateTaskIcon('${escapeHtml(t.id)}', this.value)"
+                            class="w-10 h-9 text-center rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none bg-white text-lg shrink-0" title="編輯圖示">
+                        <input type="text" value="${escapeHtml(t.title)}"
+                            onchange="updateTaskTitle('${escapeHtml(t.id)}', this.value)"
+                            class="flex-1 px-2.5 py-1.5 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none bg-white text-sm font-black text-slate-800" title="編輯任務名稱">
+                        <button type="button" onclick="deleteTask(${idx})" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 font-black transition shrink-0" title="刪除任務">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 pl-8">
+                        ${WEEKDAY_ORDER.map(d => {
+                            const active = Array.isArray(t.days) && t.days.includes(d);
+                            return `
+                                <button type="button" onclick="toggleTaskDay('${escapeHtml(t.id)}', ${d})"
+                                    class="w-8 h-8 rounded-full text-xs font-black border-2 transition active:scale-95
+                                    ${active ? 'bg-sky-500 text-white border-sky-700' : 'bg-white text-slate-400 border-slate-300'}">
+                                    ${WEEKDAY_SHORT[d]}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleTaskDay(taskId, dayNum) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            if (!Array.isArray(task.days)) task.days = [];
+            const idx = task.days.indexOf(dayNum);
+            if (idx >= 0) task.days.splice(idx, 1); else task.days.push(dayNum);
+            recordTodayHistory();
+            saveState();
+            renderParentTaskList();
+            renderAll();
+        }
+
+        function updateTaskIcon(taskId, newIcon) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const icon = (newIcon || '').trim() || '⭐';
+            task.icon = icon;
+            saveState();
+            renderAll();
+            showToast('已更新任務圖示！');
+        }
+
+        function updateTaskTitle(taskId, newTitle) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const title = (newTitle || '').trim();
+            if (!title) {
+                renderParentTaskList();
+                return;
+            }
+            task.title = title;
+            saveState();
+            renderAll();
+            showToast('已更新任務名稱！');
+        }
+
+        function addTask() {
+            const iconInput = document.getElementById('new-task-icon');
+            const titleInput = document.getElementById('new-task-title');
+            const title = titleInput.value.trim();
+            const icon = iconInput.value.trim() || '⭐';
+            if (!title) return;
+            if (newTaskDays.length === 0) {
+                showToast('請至少勾選一天！');
+                return;
+            }
+            appState.tasks.push({ id: 't_' + Date.now(), icon, title, done: false, days: [...newTaskDays] });
+            titleInput.value = '';
+            recordTodayHistory();
+            saveState();
+            renderParentTaskList();
+            renderAll();
+            showToast('已新增任務！');
+        }
+
+        function deleteTask(idx) {
+            appState.tasks.splice(idx, 1);
+            recordTodayHistory();
+            saveState();
+            renderParentTaskList();
+            renderAll();
+        }
+
+        function renderParentScopes() {
+            const scopes = appState.selectedScopes || getDefaultSelectedScopes();
+            document.getElementById('parent-scope-container').innerHTML = ['chinese', 'math', 'science', 'social'].map(sub => {
+                const meta = QUIZ_SUBJECTS.find(s => s.id === sub);
+                const items = QUIZ_SCOPES[sub] || [];
+                const sel = scopes[sub] || [];
+                return `
+                    <div class="bg-purple-50/40 border-2 border-purple-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-sm font-black text-slate-800">
+                                ${meta.icon} ${meta.name}（${meta.badge}）
+                                <span class="text-xs text-purple-600 ml-1">已選 ${sel.length}/${items.length}</span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="setSubjectAllScopes('${sub}', true)" class="px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-black">全選</button>
+                                <button type="button" onclick="setSubjectAllScopes('${sub}', false)" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-black">清除</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            ${items.map(item => {
+                                const checked = sel.includes(item.id);
+                                return `
+                                    <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border cursor-pointer text-xs font-bold
+                                        ${checked ? 'bg-white border-purple-400 text-purple-900' : 'bg-slate-50 border-slate-200 text-slate-500'}">
+                                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleScopeItem('${sub}', '${item.id}')" class="accent-purple-600 w-4 h-4 shrink-0">
+                                        <span class="truncate">${escapeHtml(item.label)}</span>
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleScopeItem(sub, scopeId) {
+            if (!appState.selectedScopes) appState.selectedScopes = getDefaultSelectedScopes();
+            const list = appState.selectedScopes[sub] || [];
+            const idx = list.indexOf(scopeId);
+            if (idx >= 0) list.splice(idx, 1); else list.push(scopeId);
+            appState.selectedScopes[sub] = list;
+            saveState();
+            renderParentScopes();
+        }
+
+        function setSubjectAllScopes(sub, selectAll) {
+            if (!appState.selectedScopes) appState.selectedScopes = getDefaultSelectedScopes();
+            appState.selectedScopes[sub] = selectAll ? QUIZ_SCOPES[sub].map(i => i.id) : [];
+            saveState();
+            renderParentScopes();
+        }
+
+        function restoreDefaultTasks() {
+            appState.tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+            hasCelebratedToday = false;
+            recordTodayHistory();
+            saveState();
+            renderParentTaskList();
+            renderAll();
+            showToast('已恢復預設 10 項任務！');
+        }
+
+        function resetTodayProgress() {
+            appState.tasks.forEach(t => t.done = false);
+            appState.todayBonusCorrect = 0;
+            hasCelebratedToday = false;
+            recordTodayHistory();
+            resetTimer();
+            saveState();
+            renderAll();
+            showToast('已重置今日進度！');
+        }
+
+        function generateSampleHistory() {
+            const today = new Date();
+            for (let i = 1; i <= 45; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const total = getTasksForDay(d.getDay()).length || 6;
+                const done = Math.random() > 0.3 ? total : Math.max(1, total - Math.floor(Math.random() * 3) - 1);
+                appState.history[key] = { done, total, allDone: done === total };
+            }
+            appState.streak = 5;
+            saveState();
+            renderAll();
+            showToast('已產生近 45 天測試紀錄！');
+        }
+
+        function clearHistory() {
+            appState.history = {};
+            appState.streak = 0;
+            appState.lastCompletedDate = null;
+            saveState();
+            renderAll();
+            showToast('已清除歷史紀錄');
+        }
+
+        function changeParentPin() {
+            const newPinEl = document.getElementById('new-pin-input');
+            const confirmPinEl = document.getElementById('confirm-pin-input');
+            const newPin = (newPinEl.value || '').trim();
+            const confirmPin = (confirmPinEl.value || '').trim();
+
+            if (!/^\d{4}$/.test(newPin)) {
+                showToast('⚠️ 密碼必須是 4 位數數字！');
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showToast('⚠️ 兩次輸入的密碼不一致！');
+                return;
+            }
+
+            appState.pin = newPin;
+            saveState();
+            newPinEl.value = '';
+            confirmPinEl.value = '';
+            showToast('✅ 家長密碼已成功更新！');
+        }
+
+        // ==========================================
+        // 9.5 資料匯出與匯入備份
+        // ==========================================
+        function exportBackup(isAuto = false) {
+            try {
+                const payload = JSON.stringify(appState, null, 2);
+                const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const dateKey = getDateKey(new Date());
+                a.href = url;
+                a.download = `daily-quest-backup-${dateKey}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(isAuto ? '🎉 今日已通關，已自動觸發備份下載！' : '✅ 備份檔已匯出！');
+            } catch (e) {
+                showToast('❌ 匯出失敗，請稍後再試');
+            }
+        }
+
+        function triggerImportBackup() {
+            const input = document.getElementById('import-file-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleImportBackup(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tasks)) {
+                        showToast('❌ 檔案格式不正確，請選擇本應用的備份檔');
+                        return;
+                    }
+                    appState = Object.assign(getDefaultState(), parsed);
+                    saveState();
+                    resetTimer();
+                    renderParentTaskList();
+                    renderParentScopes();
+                    renderAll();
+                    showToast('✅ 備份資料已成功匯入還原！');
+                } catch (err) {
+                    showToast('❌ 匯入失敗：無法讀取 JSON 檔案');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        // ==========================================
+        // 10. 初始化
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            resetTimer();
+            renderAll();
+
+            const pinInput = document.getElementById('pin-input');
+            if (pinInput) {
+                pinInput.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') verifyPin();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
