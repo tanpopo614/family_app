@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>切水果大作戰</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js (音效) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+            background: radial-gradient(circle at center, #78350f 0%, #451a03 70%, #290e02 100%);
+            touch-action: none;
+        }
+        /* 溫暖木紋質感背景 */
+        .wood-bg {
+            background-color: #5c2b12;
+            background-image:
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0.08) 0px,
+                    rgba(0, 0, 0, 0.08) 2px,
+                    transparent 2px,
+                    transparent 18px
+                ),
+                radial-gradient(circle at 50% 40%, #85431c 0%, #52230d 65%, #2e1105 100%);
+        }
+        .font-game {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+        }
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+        @keyframes floatIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: floatIn 0.22s ease-out;
+        }
+    </style>
+</head>
+<body class="wood-bg text-white relative">
+
+    <!-- 遊戲主畫布 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 頂部 HUD 狀態列 -->
+    <div id="hud" class="pointer-events-none fixed top-0 left-0 right-0 z-10 p-3 sm:p-5 flex items-start justify-between gap-2">
+        <!-- 分數與最高分 -->
+        <div class="flex flex-col gap-1.5">
+            <div class="bg-black/45 backdrop-blur-sm border-2 border-amber-400/60 rounded-2xl px-4 py-2 flex items-center gap-2.5 shadow-lg">
+                <span class="text-2xl">🍉</span>
+                <div>
+                    <div class="text-[10px] font-bold text-amber-200 leading-none">分數</div>
+                    <div id="score-display" class="font-game text-2xl sm:text-3xl font-bold text-amber-300 leading-tight">0</div>
+                </div>
+            </div>
+            <div class="bg-black/35 rounded-xl px-3 py-1 text-[11px] font-bold text-amber-100/90 inline-flex items-center gap-1.5 w-fit">
+                <span>🏆 最高：</span>
+                <span id="best-score-display" class="font-game text-amber-300">0</span>
+            </div>
+        </div>
+
+        <!-- 中央模式狀態（倒數時間 或 剩餘愛心） -->
+        <div id="mode-status-box" class="bg-black/45 backdrop-blur-sm border-2 border-white/25 rounded-2xl px-4 py-2 shadow-lg flex items-center gap-2">
+            <!-- 由 JS 動態更新 -->
+        </div>
+
+        <!-- 右側按鈕群 -->
+        <div class="pointer-events-auto flex items-center gap-2">
+            <button id="sound-btn" type="button" onclick="toggleSound()"
+                class="btn-3d w-11 h-11 rounded-2xl bg-amber-100/90 hover:bg-white text-amber-950 border-2 border-amber-300 flex items-center justify-center text-lg"
+                title="音效開關">
+                🔇
+            </button>
+            <button type="button" onclick="openSettings()"
+                class="btn-3d w-11 h-11 rounded-2xl bg-amber-100/90 hover:bg-white text-amber-950 border-2 border-amber-300 flex items-center justify-center text-lg"
+                title="遊戲設定">
+                ⚙️
+            </button>
+        </div>
+    </div>
+
+    <!-- 開始畫面 Overlay -->
+    <div id="start-overlay" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+        <div class="animate-pop bg-gradient-to-b from-amber-50 to-orange-100 text-amber-950 border-4 border-amber-500 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl text-center space-y-5">
+            <div class="space-y-1">
+                <div class="text-5xl sm:text-6xl mb-1">🍉⚔️🍍</div>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-wide text-amber-900">切水果大作戰</h1>
+                <p class="text-xs sm:text-sm font-bold text-amber-700">滑動手指或滑鼠切開水果，一刀多顆觸發連擊！</p>
+            </div>
+
+            <!-- 玩法模式快速選擇 -->
+            <div class="bg-white/85 rounded-2xl p-3.5 border-2 border-amber-300 space-y-2.5 text-left">
+                <div class="text-xs font-black text-amber-800">🎮 選擇玩法模式：</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="start-mode-timed" onclick="setGameMode('timed')"
+                        class="p-2.5 rounded-xl border-2 text-center transition font-black text-xs sm:text-sm">
+                        <div class="text-xl mb-0.5">⏱️</div>
+                        <div>限時衝分</div>
+                        <div class="text-[10px] opacity-75">60 秒挑戰最高分</div>
+                    </button>
+                    <button type="button" id="start-mode-lives" onclick="setGameMode('lives')"
+                        class="p-2.5 rounded-xl border-2 text-center transition font-black text-xs sm:text-sm">
+                        <div class="text-xl mb-0.5">❤️</div>
+                        <div>三條命模式</div>
+                        <div class="text-[10px] opacity-75">漏接 3 顆或炸彈</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button type="button" onclick="startGame()"
+                    class="w-full btn-3d bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-white border-2 border-emerald-800 rounded-2xl py-3.5 text-xl font-black tracking-wider">
+                    ▶ 開始遊戲
+                </button>
+                <button type="button" onclick="openSettings()"
+                    class="w-full btn-3d bg-amber-200 hover:bg-amber-300 text-amber-900 border-2 border-amber-400 rounded-2xl py-2.5 text-sm font-black">
+                    ⚙️ 進階設定（難度 / 炸彈 / 音效）
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遊戲設定 Modal -->
+    <div id="settings-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="animate-pop bg-white text-slate-800 border-4 border-amber-400 rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-amber-900">⚙️ 遊戲設定</h2>
+                <button type="button" onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+            </div>
+
+            <!-- 玩法模式 -->
+            <div class="space-y-2">
+                <label class="block text-xs font-black text-slate-600">🎮 玩法模式</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="set-mode-timed" onclick="setGameMode('timed')"
+                        class="py-2.5 px-3 rounded-xl border-2 text-xs font-black transition">
+                        ⏱️ 限時 60 秒
+                    </button>
+                    <button type="button" id="set-mode-lives" onclick="setGameMode('lives')"
+                        class="py-2.5 px-3 rounded-xl border-2 text-xs font-black transition">
+                        ❤️ 三條命模式
+                    </button>
+                </div>
+            </div>
+
+            <!-- 難度選擇 -->
+            <div class="space-y-2">
+                <label class="block text-xs font-black text-slate-600">🔥 水果速度難度</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="set-diff-easy" onclick="setDifficulty('easy')"
+                        class="py-2 rounded-xl border-2 text-xs font-black transition">
+                        🌱 輕鬆
+                    </button>
+                    <button type="button" id="set-diff-normal" onclick="setDifficulty('normal')"
+                        class="py-2 rounded-xl border-2 text-xs font-black transition">
+                        🍊 普通
+                    </button>
+                    <button type="button" id="set-diff-hard" onclick="setDifficulty('hard')"
+                        class="py-2 rounded-xl border-2 text-xs font-black transition">
+                        ⚡ 挑戰
+                    </button>
+                </div>
+            </div>
+
+            <!-- 炸彈與音效開關 -->
+            <div class="space-y-2.5 bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5">
+                <label class="flex items-center justify-between cursor-pointer text-sm font-black text-slate-700">
+                    <span>💣 出現炸彈</span>
+                    <input id="toggle-bombs" type="checkbox" checked onchange="toggleBombs()" class="w-5 h-5 accent-amber-500">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer text-sm font-black text-slate-700">
+                    <span>🔊 遊戲音效</span>
+                    <input id="toggle-sound" type="checkbox" onchange="toggleSoundCheckbox()" class="w-5 h-5 accent-amber-500">
+                </label>
+            </div>
+
+            <button type="button" onclick="closeSettings()"
+                class="w-full btn-3d bg-amber-500 hover:bg-amber-400 text-white border-2 border-amber-700 rounded-2xl py-2.5 font-black text-base">
+                完成並返回
+            </button>
+        </div>
+    </div>
+
+    <!-- 遊戲結束 Overlay -->
+    <div id="gameover-overlay" class="fixed inset-0 z-20 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="animate-pop bg-gradient-to-b from-amber-50 to-orange-100 text-amber-950 border-4 border-rose-400 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div id="gameover-emoji" class="text-5xl">🎉</div>
+            <h2 id="gameover-title" class="text-2xl sm:text-3xl font-black text-amber-900">時間到！</h2>
+            <p id="gameover-reason" class="text-xs font-bold text-amber-700">表現超棒的！</p>
+
+            <div class="bg-white/90 rounded-2xl border-2 border-amber-300 p-4 grid grid-cols-2 gap-3">
+                <div>
+                    <div class="text-[11px] font-bold text-slate-500">本次得分</div>
+                    <div id="final-score" class="font-game text-3xl font-bold text-emerald-600">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-slate-500">最高紀錄</div>
+                    <div id="final-best" class="font-game text-3xl font-bold text-amber-500">0</div>
+                </div>
+            </div>
+
+            <div id="final-stats" class="text-xs font-black text-amber-800 bg-amber-200/60 rounded-xl py-2 px-3">
+                共切開 0 顆水果 ｜ 最高連擊 0 Combo
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button type="button" onclick="startGame()"
+                    class="w-full btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-700 rounded-2xl py-3 text-lg font-black">
+                    🔄 再玩一次
+                </button>
+                <button type="button" onclick="backToMenu()"
+                    class="w-full btn-3d bg-amber-200 hover:bg-amber-300 text-amber-900 border-2 border-amber-400 rounded-2xl py-2.5 text-sm font-black">
+                    🏠 返回主選單
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 遊戲設定與全域狀態
+        // ==========================================
+        const SETTINGS_KEY = 'fruit_slice_settings_v1';
+        const BEST_KEY = 'fruit_slice_best_v1';
+
+        const FRUITS = [
+            { emoji: '🍉', color: '#ef4444', score: 1, radius: 34 },
+            { emoji: '🍎', color: '#dc2626', score: 1, radius: 29 },
+            { emoji: '🍊', color: '#f97316', score: 1, radius: 29 },
+            { emoji: '🍌', color: '#eab308', score: 1, radius: 30 },
+            { emoji: '🍍', color: '#f59e0b', score: 2, radius: 33 },
+            { emoji: '🍓', color: '#fb7185', score: 2, radius: 27 },
+            { emoji: '🥝', color: '#65a30d', score: 2, radius: 28 },
+            { emoji: '🍇', color: '#a855f7', score: 2, radius: 30 },
+            { emoji: '🍑', color: '#fb923c', score: 1, radius: 29 }
+        ];
+
+        const DIFFICULTY_CFG = {
+            easy:   { spawnMs: 1150, minSpawnMs: 650, gravity: 0.24, speedMin: 12.2, speedMax: 15.2, bombChance: 0.10 },
+            normal: { spawnMs: 920,  minSpawnMs: 460, gravity: 0.30, speedMin: 13.8, speedMax: 17.5, bombChance: 0.16 },
+            hard:   { spawnMs: 700,  minSpawnMs: 340, gravity: 0.37, speedMin: 15.2, speedMax: 19.5, bombChance: 0.22 }
+        };
+
+        let settings = {
+            mode: 'timed',      // 'timed' | 'lives'
+            difficulty: 'normal', // 'easy' | 'normal' | 'hard'
+            bombsEnabled: true,
+            soundEnabled: false // 預設關閉音效
+        };
+
+        let bestScores = { timed: 0, lives: 0 };
+
+        // 執行期狀態
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let cw = window.innerWidth;
+        let ch = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+        let score = 0;
+        let slicedCount = 0;
+        let maxCombo = 0;
+        let timeLeft = 60;
+        let lives = 3;
+        let timerId = null;
+        let lastSpawnAt = 0;
+        let gameElapsed = 0;
+
+        let fruits = [];       // 飛行中的水果或炸彈
+        let halves = [];       // 切開後的兩半
+        let particles = [];    // 果汁粒子
+        let floatingTexts = []; // 加分與連擊漂浮文字
+        let trail = [];        // 刀光軌跡點
+
+        let isSlicing = false;
+        let currentSliceCombo = 0;
+        let lastSliceTime = 0;
+        let shakeFrames = 0;
+
+        // ==========================================
+        // 2. 初始化與設定讀寫
+        // ==========================================
+        function loadSavedData() {
+            try {
+                const s = localStorage.getItem(SETTINGS_KEY);
+                if (s) settings = Object.assign(settings, JSON.parse(s));
+                const b = localStorage.getItem(BEST_KEY);
+                if (b) bestScores = Object.assign(bestScores, JSON.parse(b));
+            } catch (e) {}
+            updateSettingsUI();
+            updateHUD();
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (e) {}
+        }
+
+        function saveBestScore() {
+            const key = settings.mode;
+            if (score > (bestScores[key] || 0)) {
+                bestScores[key] = score;
+                try {
+                    localStorage.setItem(BEST_KEY, JSON.stringify(bestScores));
+                } catch (e) {}
+            }
+        }
+
+        function setGameMode(mode) {
+            settings.mode = mode;
+            saveSettings();
+            updateSettingsUI();
+            updateHUD();
+        }
+
+        function setDifficulty(diff) {
+            settings.difficulty = diff;
+            saveSettings();
+            updateSettingsUI();
+        }
+
+        function toggleBombs() {
+            settings.bombsEnabled = document.getElementById('toggle-bombs').checked;
+            saveSettings();
+        }
+
+        function toggleSound() {
+            settings.soundEnabled = !settings.soundEnabled;
+            saveSettings();
+            updateSettingsUI();
+            if (settings.soundEnabled) playSliceSound(1);
+        }
+
+        function toggleSoundCheckbox() {
+            settings.soundEnabled = document.getElementById('toggle-sound').checked;
+            saveSettings();
+            updateSettingsUI();
+        }
+
+        function updateSettingsUI() {
+            const activeCls = 'bg-amber-500 text-white border-amber-700 shadow-sm';
+            const inactiveCls = 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-amber-50';
+
+            // 開始畫面模式按鈕
+            const st = document.getElementById('start-mode-timed');
+            const sl = document.getElementById('start-mode-lives');
+            st.className = `p-2.5 rounded-xl border-2 text-center transition font-black text-xs sm:text-sm ${settings.mode === 'timed' ? activeCls : inactiveCls}`;
+            sl.className = `p-2.5 rounded-xl border-2 text-center transition font-black text-xs sm:text-sm ${settings.mode === 'lives' ? activeCls : inactiveCls}`;
+
+            // 設定彈窗模式按鈕
+            document.getElementById('set-mode-timed').className = `py-2.5 px-3 rounded-xl border-2 text-xs font-black transition ${settings.mode === 'timed' ? activeCls : inactiveCls}`;
+            document.getElementById('set-mode-lives').className = `py-2.5 px-3 rounded-xl border-2 text-xs font-black transition ${settings.mode === 'lives' ? activeCls : inactiveCls}`;
+
+            // 難度按鈕
+            ['easy', 'normal', 'hard'].forEach(d => {
+                document.getElementById(`set-diff-${d}`).className = `py-2 rounded-xl border-2 text-xs font-black transition ${settings.difficulty === d ? activeCls : inactiveCls}`;
+            });
+
+            document.getElementById('toggle-bombs').checked = settings.bombsEnabled;
+            document.getElementById('toggle-sound').checked = settings.soundEnabled;
+            document.getElementById('sound-btn').textContent = settings.soundEnabled ? '🔊' : '🔇';
+        }
+
+        function openSettings() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+            }
+            const el = document.getElementById('settings-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeSettings() {
+            const el = document.getElementById('settings-overlay');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            if (gameState === 'paused') {
+                gameState = 'playing';
+                lastSpawnAt = performance.now();
+            }
+        }
+
+        // ==========================================
+        // 3. 音效 (Tone.js)
+        // ==========================================
+        function playSliceSound(combo) {
+            if (!settings.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                const synth = new Tone.Synth({ oscillator: { type: 'triangle' } }).toDestination();
+                const notes = ['E5', 'G5', 'A5', 'B5', 'C6', 'D6'];
+                const note = notes[Math.min(combo - 1, notes.length - 1)] || 'E5';
+                synth.triggerAttackRelease(note, '16n');
+            } catch (e) {}
+        }
+
+        function playBombSound() {
+            if (!settings.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                const synth = new Tone.MembraneSynth().toDestination();
+                synth.triggerAttackRelease('C2', '4n');
+            } catch (e) {}
+        }
+
+        function playMissSound() {
+            if (!settings.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                const synth = new Tone.Synth().toDestination();
+                synth.triggerAttackRelease('G3', '8n');
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 4. 畫布尺寸自適應
+        // ==========================================
+        function resizeCanvas() {
+            cw = window.innerWidth;
+            ch = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(cw * dpr);
+            canvas.height = Math.floor(ch * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==========================================
+        // 5. HUD 與遊戲流程控制
+        // ==========================================
+        function updateHUD() {
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('best-score-display').textContent = bestScores[settings.mode] || 0;
+
+            const box = document.getElementById('mode-status-box');
+            if (settings.mode === 'timed') {
+                const colorCls = timeLeft <= 10 ? 'text-rose-400 animate-pulse' : 'text-amber-300';
+                box.innerHTML = `
+                    <span class="text-xl">⏱️</span>
+                    <span class="font-game text-2xl sm:text-3xl font-bold ${colorCls}">${timeLeft}</span>
+                    <span class="text-xs font-bold text-amber-100">秒</span>
+                `;
+            } else {
+                let hearts = '';
+                for (let i = 0; i < 3; i++) {
+                    hearts += i < lives ? '❤️' : '🖤';
+                }
+                box.innerHTML = `<span class="text-xl sm:text-2xl tracking-wider">${hearts}</span>`;
+            }
+        }
+
+        function startGame() {
+            document.getElementById('start-overlay').classList.add('hidden');
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('gameover-overlay').classList.remove('flex');
+
+            score = 0;
+            slicedCount = 0;
+            maxCombo = 0;
+            timeLeft = 60;
+            lives = 3;
+            fruits = [];
+            halves = [];
+            particles = [];
+            floatingTexts = [];
+            trail = [];
+            gameElapsed = 0;
+            lastSpawnAt = performance.now();
+            gameState = 'playing';
+
+            if (timerId) clearInterval(timerId);
+            if (settings.mode === 'timed') {
+                timerId = setInterval(() => {
+                    if (gameState !== 'playing') return;
+                    timeLeft--;
+                    updateHUD();
+                    if (timeLeft <= 0) {
+                        endGame('⏰ 時間到！', '60 秒挑戰完成，太厲害了！', '🎉');
+                    }
+                }, 1000);
+            }
+
+            updateHUD();
+            spawnWave();
+        }
+
+        function backToMenu() {
+            if (timerId) clearInterval(timerId);
+            gameState = 'menu';
+            fruits = [];
+            halves = [];
+            particles = [];
+            trail = [];
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('gameover-overlay').classList.remove('flex');
+            document.getElementById('start-overlay').classList.remove('hidden');
+            updateSettingsUI();
+            updateHUD();
+        }
+
+        function endGame(title, reason, emoji) {
+            if (gameState === 'gameover') return;
+            gameState = 'gameover';
+            if (timerId) clearInterval(timerId);
+            saveBestScore();
+            updateHUD();
+
+            document.getElementById('gameover-emoji').textContent = emoji;
+            document.getElementById('gameover-title').textContent = title;
+            document.getElementById('gameover-reason').textContent = reason;
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-best').textContent = bestScores[settings.mode] || 0;
+            document.getElementById('final-stats').textContent = `共切開 ${slicedCount} 顆水果 ｜ 最高連擊 ${maxCombo} Combo`;
+
+            const over = document.getElementById('gameover-overlay');
+            over.classList.remove('hidden');
+            over.classList.add('flex');
+        }
+
+        // ==========================================
+        // 6. 產生水果與炸彈
+        // ==========================================
+        function spawnWave() {
+            const cfg = DIFFICULTY_CFG[settings.difficulty];
+            const count = Math.random() < 0.35 ? 3 : (Math.random() < 0.65 ? 2 : 1);
+            for (let i = 0; i < count; i++) {
+                const isBomb = settings.bombsEnabled && Math.random() < cfg.bombChance;
+                const template = isBomb
+                    ? { emoji: '💣', color: '#334155', score: 0, radius: 30, isBomb: true }
+                    : { ...FRUITS[Math.floor(Math.random() * FRUITS.length)], isBomb: false };
+
+                const x = cw * (0.15 + Math.random() * 0.7);
+                const y = ch + 40 + i * 25;
+                // 朝畫面中央上方拋出
+                const targetX = cw * (0.25 + Math.random() * 0.5);
+                const vx = (targetX - x) * 0.016 + (Math.random() - 0.5) * 2.2;
+                const speedScale = Math.min(1.18, Math.max(0.88, ch / 720));
+                const vy = -(cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin)) * speedScale;
+
+                fruits.push({
+                    ...template,
+                    x, y, vx, vy,
+                    angle: Math.random() * Math.PI * 2,
+                    vAngle: (Math.random() - 0.5) * 0.14,
+                    sliced: false,
+                    missed: false
+                });
+            }
+        }
+
+        // ==========================================
+        // 7. 切水果偵測（滑鼠 + 觸控）
+        // ==========================================
+        function getPointerPos(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function addTrailPoint(x, y) {
+            trail.push({ x, y, life: 1.0 });
+            if (trail.length > 22) trail.shift();
+        }
+
+        function checkSlice(x, y) {
+            if (gameState !== 'playing') return;
+            const now = performance.now();
+
+            for (let i = fruits.length - 1; i >= 0; i--) {
+                const f = fruits[i];
+                if (f.sliced) continue;
+                const dx = x - f.x;
+                const dy = y - f.y;
+                const hitRadius = f.radius + 18;
+                if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+                    f.sliced = true;
+
+                    if (f.isBomb) {
+                        playBombSound();
+                        shakeFrames = 14;
+                        spawnParticles(f.x, f.y, '#ef4444', 22);
+                        spawnParticles(f.x, f.y, '#f59e0b', 16);
+                        if (settings.mode === 'lives') {
+                            endGame('💥 切到炸彈了！', '小心避開黑色炸彈喔！', '💥');
+                        } else {
+                            // 限時模式切到炸彈扣 5 分
+                            score = Math.max(0, score - 5);
+                            floatingTexts.push({ x: f.x, y: f.y - 10, text: '💣 -5', color: '#fb7185', life: 1.2, vy: -2.2, size: 28 });
+                            updateHUD();
+                        }
+                        fruits.splice(i, 1);
+                        return;
+                    }
+
+                    // 切到水果！
+                    slicedCount++;
+                    if (now - lastSliceTime < 360) {
+                        currentSliceCombo++;
+                    } else {
+                        currentSliceCombo = 1;
+                    }
+                    lastSliceTime = now;
+                    if (currentSliceCombo > maxCombo) maxCombo = currentSliceCombo;
+
+                    const comboBonus = currentSliceCombo >= 3 ? currentSliceCombo : 0;
+                    const gain = f.score + comboBonus;
+                    score += gain;
+                    updateHUD();
+                    playSliceSound(currentSliceCombo);
+
+                    // 產生兩半飛散效果
+                    halves.push(
+                        { emoji: f.emoji, x: f.x - 8, y: f.y, vx: f.vx - 3.2, vy: f.vy - 1.5, angle: f.angle, vAngle: -0.18, radius: f.radius, side: -1, life: 1 },
+                        { emoji: f.emoji, x: f.x + 8, y: f.y, vx: f.vx + 3.2, vy: f.vy - 1.5, angle: f.angle, vAngle: 0.18, radius: f.radius, side: 1, life: 1 }
+                    );
+                    spawnParticles(f.x, f.y, f.color, 14);
+                    floatingTexts.push({
+                        x: f.x, y: f.y - 12,
+                        text: comboBonus > 0 ? `+${gain} 🔥${currentSliceCombo}連擊!` : `+${gain}`,
+                        color: comboBonus > 0 ? '#fde047' : '#ffffff',
+                        life: 1.1,
+                        vy: -2.3,
+                        size: comboBonus > 0 ? 26 : 22
+                    });
+
+                    fruits.splice(i, 1);
+                }
+            }
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2 + Math.random() * 6.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.5,
+                    r: 3 + Math.random() * 5,
+                    color,
+                    life: 1.0
+                });
+            }
+        }
+
+        // 滑鼠事件
+        canvas.addEventListener('mousedown', (e) => {
+            isSlicing = true;
+            currentSliceCombo = 0;
+            const p = getPointerPos(e);
+            addTrailPoint(p.x, p.y);
+            checkSlice(p.x, p.y);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isSlicing) return;
+            const p = getPointerPos(e);
+            addTrailPoint(p.x, p.y);
+            checkSlice(p.x, p.y);
+        });
+        window.addEventListener('mouseup', () => { isSlicing = false; });
+
+        // 觸控事件（支援 iPad / 手機手指滑動）
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState !== 'playing') return;
+            e.preventDefault();
+            isSlicing = true;
+            currentSliceCombo = 0;
+            const p = getPointerPos(e);
+            addTrailPoint(p.x, p.y);
+            checkSlice(p.x, p.y);
+        }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isSlicing || gameState !== 'playing') return;
+            e.preventDefault();
+            const p = getPointerPos(e);
+            addTrailPoint(p.x, p.y);
+            checkSlice(p.x, p.y);
+        }, { passive: false });
+        canvas.addEventListener('touchend', () => { isSlicing = false; });
+
+        // ==========================================
+        // 8. 動畫主迴圈
+        // ==========================================
+        function updateAndDraw(now) {
+            ctx.save();
+            if (shakeFrames > 0) {
+                shakeFrames--;
+                ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+            }
+            ctx.clearRect(-20, -20, cw + 40, ch + 40);
+
+            const cfg = DIFFICULTY_CFG[settings.difficulty];
+
+            if (gameState === 'playing') {
+                gameElapsed += 16;
+                const dynamicSpawnMs = Math.max(cfg.minSpawnMs, cfg.spawnMs - gameElapsed * 0.008);
+                if (now - lastSpawnAt >= dynamicSpawnMs) {
+                    spawnWave();
+                    lastSpawnAt = now;
+                }
+
+                // 更新水果與炸彈
+                for (let i = fruits.length - 1; i >= 0; i--) {
+                    const f = fruits[i];
+                    f.x += f.vx;
+                    f.y += f.vy;
+                    f.vy += cfg.gravity;
+                    f.angle += f.vAngle;
+
+                    // 掉出底部
+                    if (f.y > ch + 75 && f.vy > 0) {
+                        if (!f.isBomb && settings.mode === 'lives') {
+                            lives--;
+                            playMissSound();
+                            updateHUD();
+                            floatingTexts.push({ x: Math.min(cw - 40, Math.max(40, f.x)), y: ch - 60, text: '漏接 -❤️', color: '#fb7185', life: 1.1, vy: -1.8, size: 22 });
+                            if (lives <= 0) {
+                                endGame('💔 三條命用完囉！', '再接再厲，下次一定破紀錄！', '😢');
+                            }
+                        }
+                        fruits.splice(i, 1);
+                        continue;
+                    }
+
+                    // 繪製水果 / 炸彈
+                    ctx.save();
+                    ctx.translate(f.x, f.y);
+                    ctx.rotate(f.angle);
+                    ctx.font = `${f.radius * 2}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(f.emoji, 0, 0);
+                    ctx.restore();
+                }
+
+                // 更新切開的兩半
+                for (let i = halves.length - 1; i >= 0; i--) {
+                    const h = halves[i];
+                    h.x += h.vx;
+                    h.y += h.vy;
+                    h.vy += cfg.gravity * 1.1;
+                    h.angle += h.vAngle;
+                    h.life -= 0.018;
+                    if (h.life <= 0) { halves.splice(i, 1); continue; }
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, h.life);
+                    ctx.translate(h.x, h.y);
+                    ctx.rotate(h.angle);
+                    ctx.beginPath();
+                    if (h.side < 0) {
+                        ctx.rect(-h.radius * 1.4, -h.radius * 1.4, h.radius * 1.4, h.radius * 2.8);
+                    } else {
+                        ctx.rect(0, -h.radius * 1.4, h.radius * 1.4, h.radius * 2.8);
+                    }
+                    ctx.clip();
+                    ctx.font = `${h.radius * 2}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(h.emoji, 0, 0);
+                    ctx.restore();
+                }
+
+                // 更新果汁粒子
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.25;
+                    p.life -= 0.028;
+                    if (p.life <= 0) { particles.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 更新漂浮分數與連擊文字
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    const t = floatingTexts[i];
+                    t.y += t.vy;
+                    t.life -= 0.022;
+                    if (t.life <= 0) { floatingTexts.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, t.life);
+                    ctx.font = `900 ${t.size}px 'Fredoka', 'Noto Sans TC', sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+                    ctx.lineWidth = 4;
+                    ctx.strokeText(t.text, t.x, t.y);
+                    ctx.fillStyle = t.color;
+                    ctx.fillText(t.text, t.x, t.y);
+                    ctx.restore();
+                }
+            }
+
+            // 繪製炫麗刀光軌跡
+            if (trail.length > 1) {
+                for (let i = trail.length - 1; i >= 0; i--) {
+                    trail[i].life -= 0.075;
+                    if (trail[i].life <= 0) trail.splice(i, 1);
+                }
+                for (let i = 1; i < trail.length; i++) {
+                    const p0 = trail[i - 1];
+                    const p1 = trail[i];
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${p1.life})`;
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 12;
+                    ctx.lineWidth = p1.life * 10;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(updateAndDraw);
+        }
+
+        // 啟動遊戲引擎
+        window.onload = function () {
+            resizeCanvas();
+            loadSavedData();
+            requestAnimationFrame(updateAndDraw);
+        };
+    </script>
+</body>
+</html>
