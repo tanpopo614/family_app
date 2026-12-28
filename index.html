@@ -106,6 +106,10 @@
                     <button id="sound-toggle-btn" type="button" onclick="toggleSound()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 px-3 py-2 rounded-2xl text-sm font-bold" title="音效開關">
                         <i id="sound-icon" class="fa-solid fa-volume-high"></i>
                     </button>
+                    <a href="fruit_slice_game.html" target="_blank" rel="noopener noreferrer" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+                        <span>🍉</span>
+                        <span>切水果</span>
+                    </a>
                     <button type="button" onclick="openQuizModal()" class="btn-3d bg-purple-500 hover:bg-purple-400 text-white border-2 border-purple-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
                         <i class="fa-solid fa-bolt text-yellow-300"></i>
                         <span>加分小遊戲</span>
@@ -175,6 +179,11 @@
                             <i class="fa-solid fa-gamepad text-xl"></i>
                             <span>開始遊戲時間倒數</span>
                         </button>
+                        <a href="fruit_slice_game.html" target="_blank" rel="noopener noreferrer"
+                            class="w-full btn-3d bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 rounded-2xl py-2.5 px-4 font-black text-sm flex items-center justify-center gap-2">
+                            <span>🍉</span>
+                            <span>開啟切水果大作戰</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -196,6 +205,22 @@
 
             <div id="empty-tasks-msg" class="hidden bg-white rounded-3xl border-2 border-dashed border-slate-300 p-10 text-center text-slate-500 font-bold">
                 這一天沒有安排任何任務！如需調整，請家長點擊右上角「家長設定」。
+            </div>
+
+            <!-- 兩階段送出與家長確認區 -->
+            <div id="workflow-action-bar" class="bg-white rounded-3xl border-4 border-sky-200 p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <div id="workflow-status-icon" class="w-11 h-11 rounded-2xl bg-sky-100 border-2 border-sky-300 text-sky-600 flex items-center justify-center text-xl shrink-0">
+                        📝
+                    </div>
+                    <div>
+                        <div id="workflow-status-title" class="text-sm sm:text-base font-black text-slate-800">任務進行中</div>
+                        <div id="workflow-status-desc" class="text-xs font-bold text-slate-500">全部完成後，請按右側按鈕送出給家長確認！</div>
+                    </div>
+                </div>
+                <div id="workflow-buttons" class="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
+                    <!-- JS 動態產生 -->
+                </div>
             </div>
         </section>
 
@@ -316,6 +341,16 @@
                     <h4 class="text-sm font-black text-slate-700 mb-3">📈 今年各月份達成率趨勢</h4>
                     <div id="chart-year-bars" class="grid grid-cols-12 gap-1.5 items-end h-32 pt-4"></div>
                 </div>
+
+                <div class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-sm font-black text-rose-800">🎯 加分題錯題單元統計（弱點分析）</h4>
+                        <button type="button" onclick="clearWrongUnitStats()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-black transition">
+                            清除錯題統計
+                        </button>
+                    </div>
+                    <div id="chart-wrong-units" class="space-y-2.5"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -364,6 +399,14 @@
 
             <!-- 頁籤內容 1：任務與星期排程 -->
             <div id="pcontent-tasks" class="p-5 overflow-y-auto flex-1 space-y-5">
+                <!-- 管理工具按鈕（已移至時間設定上方） -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" onclick="restoreDefaultTasks()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 py-2.5 px-2 rounded-xl text-xs font-black">恢復預設清單</button>
+                    <button type="button" onclick="resetTodayProgress()" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 py-2.5 px-2 rounded-xl text-xs font-black">重置今日進度</button>
+                    <button type="button" onclick="generateSampleHistory()" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border-2 border-indigo-300 py-2.5 px-2 rounded-xl text-xs font-black">產生測試紀錄</button>
+                    <button type="button" onclick="clearHistory()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 py-2.5 px-2 rounded-xl text-xs font-black">清除歷史紀錄</button>
+                </div>
+
                 <!-- 遊戲時間與加分設定（整齊 4 格） -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 space-y-1.5">
@@ -433,14 +476,6 @@
                     <div id="parent-task-list" class="space-y-2.5"></div>
                 </div>
 
-                <!-- 管理工具按鈕 -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t-2 border-slate-100">
-                    <button type="button" onclick="restoreDefaultTasks()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 py-2.5 px-2 rounded-xl text-xs font-black">恢復預設清單</button>
-                    <button type="button" onclick="resetTodayProgress()" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 py-2.5 px-2 rounded-xl text-xs font-black">重置今日進度</button>
-                    <button type="button" onclick="generateSampleHistory()" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border-2 border-indigo-300 py-2.5 px-2 rounded-xl text-xs font-black">產生測試紀錄</button>
-                    <button type="button" onclick="clearHistory()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 py-2.5 px-2 rounded-xl text-xs font-black">清除歷史紀錄</button>
-                </div>
-
                 <!-- 修改家長登入密碼 -->
                 <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2.5">
                     <div class="text-sm font-black text-slate-800">🔐 修改家長登入密碼</div>
@@ -484,7 +519,18 @@
 
             <!-- 頁籤內容 2：加分題出題範圍 -->
             <div id="pcontent-scopes" class="hidden p-5 overflow-y-auto flex-1 space-y-4">
-                <p class="text-xs font-bold text-slate-500">勾選小朋友今日要練習的課次或單元，加分小遊戲將嚴格只從已勾選的範圍內隨機出題（自動儲存）。</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
+                    <p class="text-xs font-bold text-purple-900">快速切換出題範圍（自動儲存）：</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="applyFinalExamScopes()" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 text-xs font-black">
+                            🎯 一鍵套用四年級期末考範圍
+                        </button>
+                        <button type="button" onclick="applyAllScopes()" class="btn-3d px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-300 text-xs font-black">
+                            📚 全學期全選
+                        </button>
+                    </div>
+                </div>
+                <p class="text-xs font-bold text-slate-500">勾選小朋友今日要練習的課次或單元，加分小遊戲將嚴格只從已勾選的範圍內隨機出題。</p>
                 <div id="parent-scope-container" class="space-y-3"></div>
             </div>
         </div>
@@ -529,27 +575,30 @@
 
         const QUIZ_SCOPES = {
             chinese: [
-                { id: 'c_L1', label: 'L1 最美的風景' },
-                { id: 'c_L2', label: 'L2 海邊的悄悄話' },
-                { id: 'c_L3', label: 'L3 走進老街' },
-                { id: 'c_L4', label: 'L4 紙船印象' },
-                { id: 'c_L5', label: 'L5 棉花糖雲朵' },
-                { id: 'c_L6', label: 'L6 飛翔的蒲公英' },
-                { id: 'c_L7', label: 'L7 小小發明家' },
-                { id: 'c_L8', label: 'L8 阿公的菜園' },
-                { id: 'c_L9', label: 'L9 奇幻森林' },
+                { id: 'c_L1', label: 'L1 窗口邊的臺灣欒樹' },
+                { id: 'c_L2', label: 'L2 奶奶的排骨粥' },
+                { id: 'c_L3', label: 'L3 充滿希望的五味屋' },
+                { id: 'c_L4', label: 'L4 玉山之歌' },
+                { id: 'c_L5', label: 'L5 高舉臺灣之光' },
+                { id: 'c_L6', label: 'L6 臺灣的驕傲' },
+                { id: 'c_L7', label: 'L7 到此「藝」遊' },
+                { id: 'c_L8', label: 'L8 四季的頭髮' },
+                { id: 'c_L9', label: 'L9 阿白觀察記' },
                 { id: 'c_L10', label: 'L10 老鼠嫁女兒' },
                 { id: 'c_L11', label: 'L11 豆粥婆婆' },
                 { id: 'c_L12', label: 'L12 戴斗笠的地藏' }
             ],
             math: [
-                { id: 'm_big', label: '一億以內的數' },
-                { id: 'm_mul', label: '整數的乘法' },
-                { id: 'm_angle', label: '角度' },
-                { id: 'm_div', label: '整數的除法' },
-                { id: 'm_tri', label: '三角形' },
-                { id: 'm_frac', label: '分數' },
-                { id: 'm_dec', label: '小數' }
+                { id: 'm_big', label: '1 一億以內的數' },
+                { id: 'm_mul', label: '2 整數的乘法' },
+                { id: 'm_angle', label: '3 角度' },
+                { id: 'm_div', label: '4 整數的除法' },
+                { id: 'm_km', label: '5 公里' },
+                { id: 'm_tri', label: '6 三角形' },
+                { id: 'm_dec', label: '7 小數' },
+                { id: 'm_four_ops', label: '8 整數四則運算' },
+                { id: 'm_frac', label: '9 分數' },
+                { id: 'm_stat', label: '10 統計表' }
             ],
             science: [
                 { id: 's_u1', label: '第一單元 地球的夥伴日月星辰' },
@@ -558,27 +607,56 @@
                 { id: 's_u4', label: '第四單元 電路好好玩' }
             ],
             social: [
-                { id: 'so_u1', label: '第一單元 閱讀生活中的地圖' },
-                { id: 'so_u2', label: '第二單元 高低起伏的地形與氣候' },
-                { id: 'so_u3', label: '第三單元 家鄉人口的變化' },
-                { id: 'so_u4', label: '第四單元 家鄉的多元文化' }
+                { id: 'so_u1', label: '第一單元 家鄉的地圖與應用' },
+                { id: 'so_u2', label: '第二單元 家鄉的地形與氣候' },
+                { id: 'so_u3', label: '第三單元 家鄉的人口與生活' },
+                { id: 'so_u4', label: '第四單元 家鄉的多元文化' },
+                { id: 'so_u5', label: '第五單元 家鄉的節慶與禮俗' }
             ]
         };
 
         const QUIZ_QUESTIONS = [
             // 國語文（南一）L1 ~ L12
-            { id: 'c_q1', subject: 'chinese', scopeId: 'c_L1', unit: '國語文（南一）｜L1 最美的風景', q: '在《最美的風景》中，除了自然景色外，最讓人感動的風景往往是什麼？', options: ['昂貴的建築物', '人與人之間的友善與關懷', '熱鬧的百貨公司', '最新的玩具'], answer: 1, explain: '最美的風景往往不只是自然景觀，而是人與人之間溫暖的笑容與互助！' },
-            { id: 'c_q2', subject: 'chinese', scopeId: 'c_L2', unit: '國語文（南一）｜L2 海邊的悄悄話', q: '「海浪輕輕拍打著沙灘，好像在對我說悄悄話。」運用了哪一種修辭法？', options: ['擬人法（轉化）', '排比法', '設問法', '誇飾法'], answer: 0, explain: '把海浪當作人一樣會「說悄悄話」，讓畫面更生動有感情。' },
-            { id: 'c_q3', subject: 'chinese', scopeId: 'c_L3', unit: '國語文（南一）｜L3 走進老街', q: '走進家鄉老街時，我們可以透過什麼來認識過去的生活與歷史？', options: ['只看手機', '觀察古早建築、招牌與傳統工藝', '快速跑過', '一直玩遊戲'], answer: 1, explain: '老街保留了許多先民的建築特色與傳統技藝，是認識家鄉文化的好地方。' },
-            { id: 'c_q4', subject: 'chinese', scopeId: 'c_L4', unit: '國語文（南一）｜L4 紙船印象', q: '作者看到「紙船」時，最容易聯想到什麼？', options: ['下雨天的煩惱', '童年玩耍的回憶與長輩的關愛', '考試的分數', '學校的鐘聲'], answer: 1, explain: '小小的紙船承載了童年的歡笑，以及家人陪伴自己成長的溫暖回憶。' },
-            { id: 'c_q5', subject: 'chinese', scopeId: 'c_L5', unit: '國語文（南一）｜L5 棉花糖雲朵', q: '「天空中的雲朵像一團一團軟綿綿的棉花糖。」運用了哪一種修辭法？', options: ['譬喻法', '倒裝法', '引用法', '層遞法'], answer: 0, explain: '用「像」把雲朵比喻成棉花糖，這是常見的譬喻法！' },
-            { id: 'c_q6', subject: 'chinese', scopeId: 'c_L6', unit: '國語文（南一）｜L6 飛翔的蒲公英', q: '蒲公英的種子是靠什麼力量飛到遠方生長的？', options: ['流水沖走', '風的力量', '小狗挖掘', '自己走路'], answer: 1, explain: '蒲公英有像降落傘一樣的白色絨毛，能隨風飄散到遠方繁殖。' },
-            { id: 'c_q7', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 小小發明家', q: '想要成為「小小發明家」，最重要的習慣是什麼？', options: ['遇到問題就放棄', '細心觀察生活、勇敢動手嘗試', '每天只睡覺', '完全不看書'], answer: 1, explain: '許多實用的發明，都是從細心觀察生活中的不便，並不斷動手改進而來的！' },
-            { id: 'c_q8', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 阿公的菜園', q: '下列哪個成語最適合形容農夫在菜園裡辛勤工作？', options: ['不勞而獲', '汗流浹背', '守株待兔', '畫蛇添足'], answer: 1, explain: '「汗流浹背」形容非常辛勤勞動，汗水都流濕了背部。' },
-            { id: 'c_q9', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 奇幻森林', q: '作者常透過什麼讓故事中的森林看起來神祕又迷人？', options: ['細膩的感官描寫與想像力', '重複同一句話', '只寫數字', '省略所有形容詞'], answer: 0, explain: '運用視覺、聽覺、嗅覺等感官描寫，能讓讀者彷彿走進奇幻森林裡！' },
+            { id: 'c_q1', subject: 'chinese', scopeId: 'c_L1', unit: '國語文（南一）｜L1 窗口邊的臺灣欒樹', q: '在《窗口邊的臺灣欒樹》中，臺灣欒樹最大的特色是什麼？', options: ['一年四季會變換不同色彩', '從來不長葉子', '只生長在海底', '冬天會下雪'], answer: 0, explain: '臺灣欒樹會隨著季節變換翠綠、金黃、紅褐色等色彩，也被稱為「四色樹」喔！' },
+            { id: 'c_q2', subject: 'chinese', scopeId: 'c_L2', unit: '國語文（南一）｜L2 奶奶的排骨粥', q: '《奶奶的排骨粥》這類描寫親情與美食的文章，最主要想傳達什麼？', options: ['排骨的價格很貴', '家人之間溫暖的關愛與回憶', '如何開一家餐廳', '煮粥不需要加水'], answer: 1, explain: '透過熟悉的味道與陪伴，文章傳達出奶奶滿滿的愛與溫馨的家庭回憶！' },
+            { id: 'c_q3', subject: 'chinese', scopeId: 'c_L3', unit: '國語文（南一）｜L3 充滿希望的五味屋', q: '《充滿希望的五味屋》中，五味屋帶給社區孩子什麼樣的幫助？', options: ['只賣昂貴的手機', '提供學習、交流與展現自我能力的空間', '要求孩子每天只睡覺', '完全不讓孩子參與'], answer: 1, explain: '五味屋是一個充滿溫暖與希望的公益商店，陪伴偏鄉孩子透過勞動與學習成長！' },
+            { id: 'c_q4', subject: 'chinese', scopeId: 'c_L4', unit: '國語文（南一）｜L4 玉山之歌', q: '下列關於「玉山」的敘述，哪一個是正確的？', options: ['玉山是臺灣最高的山峰', '玉山位於海平面以下', '玉山在非洲', '玉山是一座沙漠'], answer: 0, explain: '玉山主峰海拔 3,952 公尺，是臺灣與東亞最高的山峰喔！' },
+            { id: 'c_q5', subject: 'chinese', scopeId: 'c_L5', unit: '國語文（南一）｜L5 高舉臺灣之光', q: '運動員能站上國際舞臺「高舉臺灣之光」，最需要具備什麼精神？', options: ['遇到困難就放棄', '持之以恆的練習與不放棄的毅力', '只靠運氣不練習', '不聽教練的指導'], answer: 1, explain: '每一位臺灣之光背後，都是長時間刻苦訓練與永不放棄的堅持！' },
+            { id: 'c_q6', subject: 'chinese', scopeId: 'c_L6', unit: '國語文（南一）｜L6 臺灣的驕傲', q: '在介紹家鄉優點與傑出表現的文章中，最適合用來表達自豪的成語是？', options: ['半途而廢', '引以為榮', '井底之蛙', '畫蛇添足'], answer: 1, explain: '「引以為榮」是指把某件事或某個人當作自己的光榮與驕傲。' },
+            { id: 'c_q7', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 到此「藝」遊', q: '課名《到此「藝」遊》巧妙運用了哪一種修辭或手法？', options: ['諧音雙關（藝與一）', '誇飾法', '設問法', '倒裝法'], answer: 0, explain: '借用成語「到此一遊」的諧音，把「一」改成藝術的「藝」，非常生動有趣！' },
+            { id: 'c_q8', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 四季的頭髮', q: '《四季的頭髮》把大自然的四季變化比喻成什麼？', options: ['一間教室', '會變換造型與顏色的頭髮', '一本字典', '一輛公車'], answer: 1, explain: '作者發揮豐富的想像力，運用擬人與譬喻，把四季的植物與景色比喻成頭髮！' },
+            { id: 'c_q9', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 阿白觀察記', q: '寫「觀察日記」時，最重要的好習慣是什麼？', options: ['隨便亂編故事', '細心觀察變化並如實記錄下來', '只寫今天的日期', '完全不看觀察對象'], answer: 1, explain: '透過眼睛仔細觀察細節與變化，再用清楚的文字記錄，就是很棒的觀察記！' },
             { id: 'c_q10', subject: 'chinese', scopeId: 'c_L10', unit: '國語文（南一）｜L10 老鼠嫁女兒', q: '《老鼠嫁女兒》中，鼠爸爸最後發現誰才是最適合當女婿的人？', options: ['太陽', '烏雲', '大牆壁', '另一隻強壯的老鼠'], answer: 3, explain: '太陽怕烏雲、烏雲怕風、風怕牆，而牆卻怕老鼠打洞！最後發現還是同類老鼠最厲害。' },
             { id: 'c_q11', subject: 'chinese', scopeId: 'c_L11', unit: '國語文（南一）｜L11 豆粥婆婆', q: '《豆粥婆婆》中，婆婆最後靠什麼打敗想要吃掉她的老虎？', options: ['拿掃把趕跑牠', '和栗子、螃蟹、石臼等好朋友合作', '躲進地底下', '煮辣湯'], answer: 1, explain: '善良的婆婆平時照顧大家，後來獲得好朋友們同心協力幫忙，成功擊退老虎！' },
             { id: 'c_q12', subject: 'chinese', scopeId: 'c_L12', unit: '國語文（南一）｜L12 戴斗笠的地藏', q: '《戴斗笠的地藏》中，老爺爺把斗笠送給地藏菩薩，展現了什麼美德？', options: ['愛慕虛榮', '善良有愛心', '粗心大意', '貪心不足'], answer: 1, explain: '老爺爺寧願自己淋雪也不讓地藏菩薩受凍，這份善良為他帶來了溫暖的回報。' },
+            // 國語文（南一）期末考範圍擴充題庫（L7 ~ L12）
+            { id: 'c_q13', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 到此「藝」遊', q: '成語「到此一遊」通常用來形容什麼行為？', options: ['在景點拍照或留字表示來過這裡', '每天在學校讀書', '在家裡幫忙做家事', '參加運動比賽'], answer: 0, explain: '「到此一遊」形容來過某個地方；在課文中改寫成「到此『藝』遊」，表達走訪藝術景點。' },
+            { id: 'c_q14', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 到此「藝」遊', q: '我們到博物館或戶外參觀藝術作品時，應該保持什麼態度？', options: ['用手隨意觸摸與塗鴉', '安靜欣賞、不隨意碰觸並愛護環境', '大聲喧嘩奔跑', '把展品帶回家'], answer: 1, explain: '愛護藝術品與公共環境，是每位有禮貌的參觀者都要做到的好習慣！' },
+            { id: 'c_q15', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 到此「藝」遊', q: '下列哪一個詞語最適合用來形容藝術作品非常精緻、栩栩如生？', options: ['粗製濫造', '巧奪天工', '馬馬虎虎', '雜亂無章'], answer: 1, explain: '「巧奪天工」形容人的技藝非常精巧，勝過大自然喔！' },
+            { id: 'c_q16', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 四季的頭髮', q: '「春天的風輕輕幫大樹梳頭髮」這句話使用了哪一種修辭法？', options: ['擬人法', '設問法', '誇飾法', '倒裝法'], answer: 0, explain: '把「風」當作人一樣會「幫大樹梳頭髮」，這就是生動的「擬人法」。' },
+            { id: 'c_q17', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 四季的頭髮', q: '在描寫秋天的詩歌中，樹葉常會變成哪種顏色？', options: ['亮藍色', '金黃或火紅色', '透明無色', '深紫色'], answer: 1, explain: '秋天到了，許多落葉樹的葉子會轉變成金黃、橘紅或火紅色，非常漂亮。' },
+            { id: 'c_q18', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 四季的頭髮', q: '下列哪一個成語最適合形容春天的景色？', options: ['白雪皚皚', '春暖花開', '天寒地凍', '秋高氣爽'], answer: 1, explain: '「春暖花開」形容春天天氣溫暖、百花盛開的美麗景象。' },
+            { id: 'c_q19', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 阿白觀察記', q: '如果要讓觀察紀錄更清楚、更有說服力，可以加上什麼？', options: ['日期與詳細的變化描述', '隨便畫幾個叉叉', '只有一個字', '完全不寫結果'], answer: 0, explain: '加上「日期」並依序寫出觀察到的細節變化，能讓整篇觀察記非常有條理！' },
+            { id: 'c_q20', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 阿白觀察記', q: '觀察植物或小動物時，我們可以運用哪幾種感官？', options: ['只能用猜的', '眼看、耳聽、鼻聞、手輕觸等（注意安全）', '閉上眼睛睡覺', '完全不接近也不看'], answer: 1, explain: '善用五官並注意安全，可以觀察到更豐富、真實的細節。' },
+            { id: 'c_q21', subject: 'chinese', scopeId: 'c_L10', unit: '國語文（南一）｜L10 老鼠嫁女兒', q: '在《老鼠嫁女兒》故事中，為什麼鼠爸爸覺得「風」比「烏雲」厲害？', options: ['因為風可以把烏雲吹散', '因為風會下雨', '因為風是紅色的', '因為風會吃老鼠'], answer: 0, explain: '故事裡一物剋一物：烏雲遮住太陽、風吹散烏雲、牆擋住風、老鼠挖洞穿過牆！' },
+            { id: 'c_q22', subject: 'chinese', scopeId: 'c_L10', unit: '國語文（南一）｜L10 老鼠嫁女兒', q: '《老鼠嫁女兒》這則民間故事想告訴我們什麼道理？', options: ['不要羨慕別人，每個人都有自己的優點', '太陽是世界上最弱的', '應該天天待在家裡', '只要會挖洞就不用交朋友'], answer: 0, explain: '每個人都有自己的長處與短處，不需要盲目崇拜強者，找到最適合的才最重要！' },
+            { id: 'c_q23', subject: 'chinese', scopeId: 'c_L11', unit: '國語文（南一）｜L11 豆粥婆婆', q: '成語「同心協力」最適合用來形容《豆粥婆婆》裡的哪一段？', options: ['老虎獨自走進森林', '栗子、螃蟹、石臼等朋友一起幫助婆婆', '婆婆一個人在廚房煮粥', '大家互相吵架不幫忙'], answer: 1, explain: '「同心協力」意思是大家心意一致、共同努力，正好形容好朋友們齊心擊退老虎。' },
+            { id: 'c_q24', subject: 'chinese', scopeId: 'c_L11', unit: '國語文（南一）｜L11 豆粥婆婆', q: '《豆粥婆婆》給我們什麼生活啟示？', options: ['遇到危險只能哭泣', '平時待人友善，困難時大家願意伸出援手', '千萬不要煮豆粥', '不要跟鄰居說話'], answer: 1, explain: '婆婆平日樂於分享、待人親切，因此遇到困難時大家才都願意團結幫忙！' },
+            { id: 'c_q25', subject: 'chinese', scopeId: 'c_L12', unit: '國語文（南一）｜L12 戴斗笠的地藏', q: '在《戴斗笠的地藏》中，老爺爺和老奶奶最後收到什麼禮物？', options: ['地藏菩薩送來的年糕與新年美食', '一把壞掉的雨傘', '一塊大石頭', '一雙破鞋子'], answer: 0, explain: '老爺爺善良助人，雖然沒賣掉東西，但除夕夜收到地藏菩薩送來的豐盛食物，度過溫暖的新年。' },
+            { id: 'c_q26', subject: 'chinese', scopeId: 'c_L12', unit: '國語文（南一）｜L12 戴斗笠的地藏', q: '下列哪一個詞語最適合用來形容「戴斗笠的老爺爺」？', options: ['自私自利', '心地善良', '驕傲自大', '粗魯無禮'], answer: 1, explain: '老爺爺把原本要賣的斗笠拿去幫地藏菩薩遮雪，真是非常「心地善良」！' },
+            // 國語文（南一）L7 ~ L12 國字填空與改錯字擴充題庫
+            { id: 'c_q27', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 到此「藝」遊（國字填空）', q: '「我們今天要去美術館參＿畫展。」空格中應填入哪一個字？', options: ['觀', '關', '官', '冠'], answer: 0, explain: '「參觀」是指前往觀看展覽或景點，部首是「見」。' },
+            { id: 'c_q28', subject: 'chinese', scopeId: 'c_L7', unit: '國語文（南一）｜L7 到此「藝」遊（改錯字）', q: '下列哪一個句子「沒有」錯別字？', options: ['這裡的藝術作品非常精致。', '這裡的藝術作品非常精緻。', '這裡的藝樹作品非常精緻。', '這裡的藝術作平非常精緻。'], answer: 1, explain: '正確寫法是「藝術作品」、「精緻」（糸部）。' },
+            { id: 'c_q29', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 四季的頭髮（國字填空）', q: '「公園裡有好多＿高大的榕樹。」空格中應填入哪一個字？', options: ['顆', '棵', '課', '科'], answer: 1, explain: '「棵」用來計算植物（如一棵樹）；「顆」用來計算小而圓的東西（如一顆糖）。' },
+            { id: 'c_q30', subject: 'chinese', scopeId: 'c_L8', unit: '國語文（南一）｜L8 四季的頭髮（改錯字）', q: '下列哪一個選項「沒有」錯別字？', options: ['春暖花開的季節到了。', '春暖花開的季結到了。', '春暖花開的際節到了。', '春暖花開的季節到樂。'], answer: 0, explain: '正確寫法是「季節」（竹部「節」）。' },
+            { id: 'c_q31', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 阿白觀察記（國字填空）', q: '「請仔細分＿這兩隻昆蟲的不同。」空格中應填入哪一個字？', options: ['辨', '辯', '辮', '瓣'], answer: 0, explain: '「分辨」是用眼睛或頭腦區分（中間是「刂」）；「辯」是口頭爭論（中間是「言」）；「辮」是頭髮辮子（中間是「糸」）；「瓣」是花瓣（中間是「瓜」）。' },
+            { id: 'c_q32', subject: 'chinese', scopeId: 'c_L9', unit: '國語文（南一）｜L9 阿白觀察記（改錯字）', q: '下列哪一個句子「沒有」錯別字？', options: ['我每天都會記綠小狗的變化。', '我每天都會記錄小狗的變化。', '我每天都會紀路小狗的變化。', '我每天都會記碌小狗的變化。'], answer: 1, explain: '「記錄」（動詞）正確寫法是言部「記」＋金部「錄」。' },
+            { id: 'c_q33', subject: 'chinese', scopeId: 'c_L10', unit: '國語文（南一）｜L10 老鼠嫁女兒（國字填空）', q: '「媽媽叫我＿去超市買一瓶牛奶。」空格中應填入哪一個字？', options: ['再', '在', '載', '栽'], answer: 0, explain: '「再」表示重複或接著進行（如再去一次）；「在」表示地點或正在進行（如在家）。' },
+            { id: 'c_q34', subject: 'chinese', scopeId: 'c_L10', unit: '國語文（南一）｜L10 老鼠嫁女兒（改錯字）', q: '下列哪一個選項「沒有」錯別字？', options: ['鼠爸爸希望找到最厲害的對像。', '鼠爸爸希望找到最厲害的對象。', '鼠爸爸希望找到最利害的對象。', '鼠爸爸希望找到最勵害的對象。'], answer: 1, explain: '正確寫法是「厲害」與「對象」。' },
+            { id: 'c_q35', subject: 'chinese', scopeId: 'c_L11', unit: '國語文（南一）｜L11 豆粥婆婆（國字填空）', q: '「大家同心＿力，終於完成大掃除。」空格中應填入哪一個字？', options: ['協', '脅', '鞋', '寫'], answer: 0, explain: '「同心協力」的「協」是十部，意思是共同合作努力。' },
+            { id: 'c_q36', subject: 'chinese', scopeId: 'c_L11', unit: '國語文（南一）｜L11 豆粥婆婆（改錯字）', q: '下列哪一個句子「沒有」錯別字？', options: ['婆婆平時很願意與鄰居分祥美食。', '婆婆平時很願意與鄰居分享美食。', '婆婆平時很願意與靈居分享美食。', '婆婆平時很願意與鄰居份享美食。'], answer: 1, explain: '正確寫法是「鄰居」與「分享」。' },
+            { id: 'c_q37', subject: 'chinese', scopeId: 'c_L12', unit: '國語文（南一）｜L12 戴斗笠的地藏（國字填空）', q: '「妹妹今天＿了新帽子出門去玩。」空格中應填入哪一個字？', options: ['戴', '帶', '代', '待'], answer: 0, explain: '把東西穿在頭、臉、頸、手等身上要用「戴」（如戴帽子、戴斗笠）；隨身攜帶要用「帶」。' },
+            { id: 'c_q38', subject: 'chinese', scopeId: 'c_L12', unit: '國語文（南一）｜L12 戴斗笠的地藏（改錯字）', q: '下列哪一個選項「沒有」錯別字？', options: ['這是一位心地善糧的老爺爺。', '這是一位心地善良的老爺爺。', '這是一位心底善樑的老爺爺。', '這是一位心地善涼的老爺爺。'], answer: 1, explain: '正確寫法是「心地善良」（「良」不是米部的糧）。' },
             // 數學（康軒）
             { id: 'm1', subject: 'math', scopeId: 'm_big', unit: '數學（康軒）｜一億以內的數', q: '「一千萬」後面再加一個 0，變成哪一個數？', options: ['十萬', '一百萬', '一億', '十億'], answer: 2, explain: '10 個一千萬就是「一億」（100,000,000）。' },
             { id: 'm2', subject: 'math', scopeId: 'm_mul', unit: '數學（康軒）｜整數的乘法', q: '125 × 8 的計算結果是多少？', options: ['900', '1000', '1200', '1080'], answer: 1, explain: '125 × 8 = 1000，這是很好記的常用算式喔！' },
@@ -592,11 +670,33 @@
             { id: 's2', subject: 'science', scopeId: 's_u2', unit: '自然科學（南一）｜第二單元 水中世界', q: '布袋蓮能漂浮在水面上，主要靠哪一個特殊構造？', options: ['長長的氣根', '膨大、內部有氣室的葉柄', '會分泌蠟質的花瓣', '又硬又粗的樹幹'], answer: 1, explain: '布袋蓮的葉柄膨大像氣球一樣充滿空氣，能幫助它漂浮在水面上！' },
             { id: 's3', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '在空氣中，如果沒有遇到鏡子或障礙物，光會怎麼行進？', options: ['轉彎行進', '像波浪前進', '直線行進', '繞圓圈前進'], answer: 2, explain: '光在均勻介質（如空氣）中會「直線前進」。' },
             { id: 's4', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '兩顆燈泡用「並聯」連接，其中一顆壞了，另一顆會？', options: ['一起熄滅', '仍然繼續發亮', '立刻燒毀', '會變成閃爍'], answer: 1, explain: '並聯有多條獨立道路，一條斷了電流仍能走另一條！' },
+            // 自然科學（南一）期末考範圍擴充題庫（第三、四單元）
+            { id: 's5', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '當光照射到光滑的鏡子時，會發生什麼現象？', options: ['光被反射', '光會立刻消失', '鏡子會融化', '光會變成聲音'], answer: 0, explain: '光滑的表面能清楚地「反射」光線，所以我們可以在鏡子裡看見自己。' },
+            { id: 's6', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '陽光經過三稜鏡或水滴時，會分散出七種顏色，這叫做光的什麼現象？', options: ['反射', '色散（折射）', '導電', '磁化'], answer: 1, explain: '彩虹就是陽光經過空氣中的小水滴發生折射與色散所形成的！' },
+            { id: 's7', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '把筷子斜放進裝水的杯子裡，看起來像「折斷」了一樣，這是什麼原因？', options: ['光的折射現象', '筷子真的斷了', '杯子有魔法', '光的消失現象'], answer: 0, explain: '光從空氣進入水（不同介質）時行進方向會偏折，這叫做「光的折射」。' },
+            { id: 's8', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '下列哪一種屬於「再生能源」，較不會造成嚴重空氣汙染？', options: ['太陽能與風力發電', '燃燒煤炭', '燃燒重油', '燒塑膠垃圾'], answer: 0, explain: '太陽能、風力、水力都是取之不盡、較環保的再生能源。' },
+            { id: 's9', subject: 'science', scopeId: 's_u3', unit: '自然科學（南一）｜第三單元 光和能源', q: '下列哪一種行為最符合「節約能源」的好習慣？', options: ['離開教室隨手關燈', '冷氣開到最強還打開窗戶', '整天開著電視不看', '水龍頭開著不關'], answer: 0, explain: '隨手關燈、拔除不用的插頭，就能減少電力浪費、愛護地球！' },
+            { id: 's10', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '下列哪一種物品屬於「電的導體」，可以讓電流通過讓燈泡發亮？', options: ['迴紋針（鐵）', '橡皮擦', '塑膠尺', '木頭牙籤'], answer: 0, explain: '大多數金屬（例如鐵、銅、鋁）都是電的導體，可以導電！' },
+            { id: 's11', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '下列哪一種物品屬於「不良導體（絕緣體）」，常用來包覆電線保護我們？', options: ['塑膠皮', '銅線', '鐵釘', '鋁箔紙'], answer: 0, explain: '塑膠與橡膠不容易導電，可以包覆電線避免我們觸電。' },
+            { id: 's12', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '兩顆電池用「串聯」方式連接（正極接負極），燈泡的亮度通常會？', options: ['比單顆電池更亮', '比單顆電池更暗', '完全不會亮', '立刻爆炸'], answer: 0, explain: '電池串聯可以讓電壓相加，所以燈泡會變得更亮喔！' },
+            { id: 's13', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '兩顆燈泡用「串聯」連接成一條迴路，其中一顆燈泡鬆脫了，另一顆會？', options: ['一起熄滅', '變更亮', '繼續發亮', '變成彩色'], answer: 0, explain: '串聯只有一條電流通道，只要斷了一處形成「斷路」，另一顆也會熄滅。' },
+            { id: 's14', subject: 'science', scopeId: 's_u4', unit: '自然科學（南一）｜第四單元 電路好好玩', q: '日常生活中，關於「用電安全」的敘述哪一項是正確的？', options: ['不可用濕手去碰觸開關或插座', '可以在電線上面吊掛濕衣服', '可以把金屬棒插進插座裡', '一個延長線可以插滿高功率電器'], answer: 0, explain: '水會導電！手濕濕的去碰電器開關或插座非常容易觸電，一定要先擦乾手。' },
             // 社會（翰林）
-            { id: 'so1', subject: 'social', scopeId: 'so_u1', unit: '社會（翰林）｜第一單元 閱讀生活中的地圖', q: '地圖上用不同圖案表示學校、公園、醫院的地方叫做？', options: ['比例尺', '圖例', '方位標', '標題'], answer: 1, explain: '「圖例」是地圖的翻譯官，說明各種符號代表的設施！' },
-            { id: 'so2', subject: 'social', scopeId: 'so_u2', unit: '社會（翰林）｜第二單元 高低起伏的地形與氣候', q: '四周高、中間低平，看起來像碗公的地形叫做？', options: ['平原', '高原', '盆地', '台地'], answer: 2, explain: '例如臺北盆地與臺中盆地就是典型的盆地地形！' },
-            { id: 'so3', subject: 'social', scopeId: 'so_u3', unit: '社會（翰林）｜第三單元 家鄉人口的變化', q: '老年人口變多、出生的小朋友變少，這種現象稱為？', options: ['人口爆炸', '高齡化與少子化', '都市擴張', '氣候變遷'], answer: 1, explain: '臺灣目前正面臨高齡化與少子化的人口變化趨勢。' },
-            { id: 'so4', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '臺灣街頭常見珍珠奶茶、客家擂茶、越南河粉，展現了什麼特色？', options: ['只有一種食物', '多元文化融合', '氣候乾燥', '交通不便'], answer: 1, explain: '不同族群的交流讓臺灣的飲食與節慶非常豐富多元！' }
+            { id: 'so1', subject: 'social', scopeId: 'so_u1', unit: '社會（翰林）｜第一單元 家鄉的地圖與應用', q: '地圖上用不同圖案表示學校、公園、醫院的地方叫做？', options: ['比例尺', '圖例', '方位標', '標題'], answer: 1, explain: '「圖例」是地圖的翻譯官，說明各種符號代表的設施！' },
+            { id: 'so2', subject: 'social', scopeId: 'so_u2', unit: '社會（翰林）｜第二單元 家鄉的地形與氣候', q: '四周高、中間低平，看起來像碗公的地形叫做？', options: ['平原', '高原', '盆地', '台地'], answer: 2, explain: '例如臺北盆地與臺中盆地就是典型的盆地地形！' },
+            { id: 'so3', subject: 'social', scopeId: 'so_u3', unit: '社會（翰林）｜第三單元 家鄉的人口與生活', q: '老年人口變多、出生的小朋友變少，這種現象稱為？', options: ['人口爆炸', '高齡化與少子化', '都市擴張', '氣候變遷'], answer: 1, explain: '臺灣目前正面臨高齡化與少子化的人口變化趨勢。' },
+            { id: 'so4', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '臺灣街頭常見珍珠奶茶、客家擂茶、越南河粉，展現了什麼特色？', options: ['只有一種食物', '多元文化融合', '氣候乾燥', '交通不便'], answer: 1, explain: '不同族群的交流讓臺灣的飲食與節慶非常豐富多元！' },
+            { id: 'so5', subject: 'social', scopeId: 'so_u5', unit: '社會（翰林）｜第五單元 家鄉的節慶與禮俗', q: '下列哪一個傳統節慶常有「吃粽子、划龍舟」的習俗？', options: ['元宵節', '端午節', '中秋節', '重陽節'], answer: 1, explain: '端午節（農曆五月初五）的傳統習俗包括吃粽子、划龍舟與掛艾草喔！' },
+            // 社會（翰林）期末考範圍擴充題庫（第四、五單元）
+            { id: 'so6', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '當我們接觸到不同族群的語言、飲食或服飾時，應該抱持什麼態度？', options: ['互相尊重與欣賞', '嘲笑別人的口音', '要求大家都跟自己一樣', '拒絕認識新文化'], answer: 0, explain: '尊重、包容與欣賞不同族群的文化，能讓家鄉變得更和諧美好！' },
+            { id: 'so7', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '「阿美族豐年祭」、「布農族射耳祭」是哪一個族群的傳統文化活動？', options: ['臺灣原住民族', '客家族群', '閩南族群', '東南亞新住民'], answer: 0, explain: '臺灣原住民族各族都有獨特的祭典、歌謠與傳統服飾，非常珍貴！' },
+            { id: 'so8', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '臺灣除了閩南人、客家人、原住民族外，近年也有許多新住民從東南亞等國來臺生活，這讓臺灣的社會？', options: ['更加豐富多元', '變得只有一種語言', '完全沒有變化', '不能再吃美食'], answer: 0, explain: '新住民帶來各國的語言、飲食與節慶，讓臺灣的文化更加精彩多元。' },
+            { id: 'so9', subject: 'social', scopeId: 'so_u4', unit: '社會（翰林）｜第四單元 家鄉的多元文化', q: '下列哪一種建築或活動屬於「客家族群」的代表文化？', options: ['三合院夥房與客家擂茶、桐花祭', '越南奧黛服裝秀', '西班牙鬥牛節', '美國感恩節火雞大餐'], answer: 0, explain: '客家擂茶、桐花祭、油紙傘與夥房都是極具特色的客家文化！' },
+            { id: 'so10', subject: 'social', scopeId: 'so_u5', unit: '社會（翰林）｜第五單元 家鄉的節慶與禮俗', q: '農曆八月十五日是哪一個傳統節慶，大家通常會賞月、吃月餅與柚子？', options: ['端午節', '中秋節', '清明節', '除夕'], answer: 1, explain: '中秋節象徵月圓人團圓，家人常聚在一起賞月、吃月餅和文旦柚！' },
+            { id: 'so11', subject: 'social', scopeId: 'so_u5', unit: '社會（翰林）｜第五單元 家鄉的節慶與禮俗', q: '農曆正月十五日「提燈籠、猜燈謎、吃元宵」是哪一個節日的習俗？', options: ['元宵節', '端午節', '中秋節', '重陽節'], answer: 0, explain: '元宵節又叫「小過年」，有逛花燈、猜燈謎和吃元宵的熱鬧習俗喔！' },
+            { id: 'so12', subject: 'social', scopeId: 'so_u5', unit: '社會（翰林）｜第五單元 家鄉的節慶與禮俗', q: '下列哪一個節慶提醒我們「飲水思源、祭拜祖先」？', options: ['清明節（掃墓）', '兒童節', '聖誕節', '情人節'], answer: 0, explain: '清明節家家戶戶會掃墓祭祖，表達對先人的懷念與感恩。' },
+            { id: 'so13', subject: 'social', scopeId: 'so_u5', unit: '社會（翰林）｜第五單元 家鄉的節慶與禮俗', q: '農曆九月初九日「重陽節」，最重要的文化意義是什麼？', options: ['敬老尊賢，關心家中長輩', '比賽划龍舟', '貼春聯放鞭炮', '吃月餅賞月'], answer: 0, explain: '重陽節又稱「敬老節」，提醒大家多陪伴、關心與尊重長輩。' },
+            { id: 'so14', subject: 'social', scopeId: 'so_u5', unit: '社會（翰林）｜第五單元 家鄉的節慶與禮俗', q: '現代社會過節時，許多家庭改用「以米代金」或「減香環保」的方式祭拜，好處是什麼？', options: ['既保留傳統心意，又減少空氣汙染', '完全不能祭拜', '會讓空氣變差', '沒有任何幫助'], answer: 0, explain: '傳統節慶結合環保觀念，既能表達敬意又能保護大家的健康與環境！' }
         ];
 
         // ==========================================
@@ -610,6 +710,7 @@
         let currentQuizSubject = 'all';
         let currentQuestion = null;
         let hasAnsweredCurrent = false;
+        let pinPurpose = 'parent'; // 'parent' | 'confirmDay'
         let parentTab = 'tasks';
         let newTaskDays = [0, 1, 2, 3, 4, 5, 6];
         let toastTimer = null;
@@ -694,6 +795,49 @@
                 return { id, subject: 'math', scopeId, unit: '數學（康軒）｜整數的除法', q: `把 ${a} 顆糖果平分給 ${b} 個人，每人可以分到幾顆？`, ...opt, explain: `${a} ÷ ${b} = ${qAns}（顆）。` };
             }
 
+            if (scopeId === 'm_km') {
+                const km = rand(2, 9);
+                const m = rand(1, 9) * 100;
+                const ans = km * 1000 + m;
+                const opt = makeOptions(`${ans} 公尺`, [`${km * 100 + m} 公尺`, `${km * 10000 + m} 公尺`, `${ans + 100} 公尺`]);
+                return { id, subject: 'math', scopeId, unit: '數學（康軒）｜公里', q: `${km} 公里 ${m} 公尺等於多少公尺？`, ...opt, explain: `1 公里 = 1000 公尺，所以 ${km} 公里 ${m} 公尺 = ${ans} 公尺。` };
+            }
+
+            if (scopeId === 'm_cap_wt') {
+                const mode = rand(0, 1);
+                if (mode === 0) {
+                    const l = rand(1, 5);
+                    const ml = rand(1, 9) * 100;
+                    const ans = l * 1000 + ml;
+                    const opt = makeOptions(`${ans} 毫升`, [`${l * 100 + ml} 毫升`, `${ans + 100} 毫升`, `${l * 10000 + ml} 毫升`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜容量與重量', q: `${l} 公升 ${ml} 毫升等於多少毫升？`, ...opt, explain: `1 公升 = 1000 毫升，所以 ${l} 公升 ${ml} 毫升 = ${ans} 毫升。` };
+                } else {
+                    const kg = rand(2, 8);
+                    const g = rand(1, 9) * 50;
+                    const ans = kg * 1000 + g;
+                    const opt = makeOptions(`${ans} 公克`, [`${kg * 100 + g} 公克`, `${ans + 100} 公克`, `${kg * 10000 + g} 公克`]);
+                    return { id, subject: 'math', scopeId, unit: '數學（康軒）｜容量與重量', q: `${kg} 公斤 ${g} 公克等於多少公克？`, ...opt, explain: `1 公斤 = 1000 公克，所以 ${kg} 公斤 ${g} 公克 = ${ans} 公克。` };
+                }
+            }
+
+            if (scopeId === 'm_four_ops') {
+                const a = rand(10, 40);
+                const b = rand(3, 9);
+                const c = rand(2, 8);
+                const ans = a + b * c;
+                const opt = makeOptions(ans, [(a + b) * c, ans + b, ans - c]);
+                return { id, subject: 'math', scopeId, unit: '數學（康軒）｜8 整數四則運算', q: `${a} ＋ ${b} × ${c} 等於多少？`, ...opt, explain: '先乘除後加減！先算 ' + `${b} × ${c} = ${b * c}` + '，再加上 ' + `${a} = ${ans}` + '。' };
+            }
+
+            if (scopeId === 'm_stat') {
+                const a = rand(12, 30);
+                const b = rand(10, 28);
+                const c = rand(8, 25);
+                const total = a + b + c;
+                const opt = makeOptions(`${total} 人`, [`${total + 2} 人`, `${total - 2} 人`, `${a + b} 人`]);
+                return { id, subject: 'math', scopeId, unit: '數學（康軒）｜10 統計表', q: `統計表中，喜歡蘋果的有 ${a} 人、香蕉有 ${b} 人、橘子有 ${c} 人，請問總共有多少人？`, ...opt, explain: `把三個項目的數量全部加起來：${a} + ${b} + ${c} = ${total}（人）。` };
+            }
+
             if (scopeId === 'm_tri') {
                 const mode = rand(0, 1);
                 if (mode === 0) {
@@ -723,6 +867,43 @@
             const ans = ((d1 + d2) / 10).toFixed(1);
             const opt = makeOptions(ans, [((d1 + d2 + 1) / 10).toFixed(1), ((d1 + d2 - 1) / 10).toFixed(1), ((d1 + d2) / 100).toFixed(2)]);
             return { id, subject: 'math', scopeId: 'm_dec', unit: '數學（康軒）｜小數', q: `${(d1 / 10).toFixed(1)} ＋ ${(d2 / 10).toFixed(1)} 等於多少？`, ...opt, explain: `小數點對齊相加，${(d1 / 10).toFixed(1)} + ${(d2 / 10).toFixed(1)} = ${ans}。` };
+        }
+
+        // 國語、自然、社會 智慧題目變化產生器（確保期末考前 / 考後各有 1200+ 種豐富變化題量）
+        function generateSmartVariantQuestion(subject, scopeId) {
+            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            const shuffle = (arr) => {
+                const a = [...arr];
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [a[i], a[j]] = [a[j], a[i]];
+                }
+                return a;
+            };
+            const basePool = QUIZ_QUESTIONS.filter(q => q.subject === subject && q.scopeId === scopeId);
+            if (basePool.length === 0) return null;
+            const base = basePool[rand(0, basePool.length - 1)];
+            const id = `${subject}_dyn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const prefixes = [
+                '【觀念複習】',
+                '【小老師考考你】',
+                '【期末挑戰】',
+                '【重點快問快答】',
+                '【腦力激盪】'
+            ];
+            const prefix = prefixes[rand(0, prefixes.length - 1)];
+            const correctText = base.options[base.answer];
+            const shuffledOpts = shuffle(base.options);
+            return {
+                id,
+                subject: base.subject,
+                scopeId: base.scopeId,
+                unit: base.unit,
+                q: `${prefix} ${base.q}`,
+                options: shuffledOpts,
+                answer: shuffledOpts.indexOf(correctText),
+                explain: base.explain
+            };
         }
 
         // ==========================================
@@ -810,6 +991,17 @@
         }
 
         function getDefaultSelectedScopes() {
+            // 預設套用「四年級期末考範圍」：
+            // 國語：L7～L12｜數學：第6～10單元｜自然：第3～4單元｜社會：第4～5單元
+            return {
+                chinese: ['c_L7', 'c_L8', 'c_L9', 'c_L10', 'c_L11', 'c_L12'],
+                math: ['m_tri', 'm_dec', 'm_four_ops', 'm_frac', 'm_stat'],
+                science: ['s_u3', 's_u4'],
+                social: ['so_u4', 'so_u5']
+            };
+        }
+
+        function getAllSelectedScopes() {
             const res = {};
             Object.keys(QUIZ_SCOPES).forEach(sub => {
                 res[sub] = QUIZ_SCOPES[sub].map(item => item.id);
@@ -821,19 +1013,24 @@
             return {
                 lastDate: getDateKey(new Date()),
                 pin: '0000',
-                soundEnabled: true,
+                soundEnabled: false,
                 autoExportOnComplete: false,
                 baseGameMinutes: 20,
                 maxGameMinutes: 30,
                 bonusMinutesPerQuestion: 0.5,
                 dailyBonusLimit: 20,
                 todayBonusCorrect: 0,
+                dailyFourOpsTarget: 5,
+                todayFourOpsDone: 0,
+                todaySubmitted: false, // 小孩是否已送出今日任務
+                todayParentConfirmed: false, // 家長是否已確認鎖定今日任務
                 streak: 0,
                 lastCompletedDate: null,
                 tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
                 selectedScopes: getDefaultSelectedScopes(),
                 history: {},
-                wrongQuestionsQueue: [] // 錯題複習佇列：{ key, question, dueDate }
+                wrongQuestionsQueue: [], // 錯題複習佇列：{ key, question, dueDate }
+                wrongUnitStats: {} // 錯題單元統計：{ [unitKey]: { subject, unit, count } }
             };
         }
 
@@ -862,11 +1059,17 @@
             if (!Array.isArray(appState.wrongQuestionsQueue)) {
                 appState.wrongQuestionsQueue = [];
             }
+            if (!appState.wrongUnitStats || typeof appState.wrongUnitStats !== 'object') {
+                appState.wrongUnitStats = {};
+            }
 
             // 跨日自動重置勾選與加分題計數
             if (appState.lastDate !== todayKey) {
                 appState.tasks.forEach(t => { t.done = false; });
                 appState.todayBonusCorrect = 0;
+                appState.todayFourOpsDone = 0;
+                appState.todaySubmitted = false;
+                appState.todayParentConfirmed = false;
                 appState.lastDate = todayKey;
                 hasCelebratedToday = false;
                 saveState();
@@ -1006,8 +1209,11 @@
             }
 
             // 任務清單
+            const isLocked = !!(appState.todaySubmitted || appState.todayParentConfirmed);
             document.getElementById('checklist-heading').textContent = `今日任務清單（${WEEKDAY_FULL[todayDay]}）`;
-            document.getElementById('checklist-hint').textContent = '點擊卡片即可打勾完成';
+            document.getElementById('checklist-hint').textContent = appState.todayParentConfirmed
+                ? '🔒 家長已確認鎖定'
+                : (appState.todaySubmitted ? '🔒 已送出，等待家長確認' : '點擊卡片即可打勾完成');
 
             const container = document.getElementById('task-list-container');
             const emptyMsg = document.getElementById('empty-tasks-msg');
@@ -1020,8 +1226,9 @@
                 container.innerHTML = tasks.map(task => {
                     const isChecked = task.done;
                     return `
-                        <button type="button" onclick="toggleTask('${escapeHtml(task.id)}')"
-                            class="quest-card text-left w-full p-4 sm:p-5 rounded-3xl border-4 flex items-center gap-4 shadow-sm cursor-pointer
+                        <button type="button" onclick="toggleTask('${escapeHtml(task.id)}')" ${isLocked ? 'disabled' : ''}
+                            class="quest-card text-left w-full p-4 sm:p-5 rounded-3xl border-4 flex items-center gap-4 shadow-sm
+                            ${isLocked ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'}
                             ${isChecked ? 'completed border-emerald-300 bg-emerald-50' : 'bg-white border-slate-200 hover:border-sky-300'}">
                             <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 border-2
                                 ${isChecked ? 'bg-emerald-100 border-emerald-300' : 'bg-sky-50 border-sky-200'}">
@@ -1040,9 +1247,75 @@
                     `;
                 }).join('');
             }
+
+            renderWorkflowBar(total, done);
+        }
+
+        function renderWorkflowBar(total, done) {
+            const bar = document.getElementById('workflow-action-bar');
+            const iconBox = document.getElementById('workflow-status-icon');
+            const title = document.getElementById('workflow-status-title');
+            const desc = document.getElementById('workflow-status-desc');
+            const btns = document.getElementById('workflow-buttons');
+            if (!bar || !iconBox || !title || !desc || !btns) return;
+
+            if (total === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+
+            if (appState.todayParentConfirmed) {
+                bar.className = 'bg-emerald-50 rounded-3xl border-4 border-emerald-300 p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-emerald-200 border-2 border-emerald-400 text-emerald-800 flex items-center justify-center text-xl shrink-0';
+                iconBox.textContent = '🔒';
+                title.textContent = '家長已確認完成（今日已鎖定）';
+                desc.textContent = '今天的任務紀錄已正式存檔，無法再修改囉！';
+                btns.innerHTML = `<span class="w-full sm:w-auto text-center bg-emerald-600 text-white px-5 py-2.5 rounded-2xl text-sm font-black">✅ 已完成確認</span>`;
+            } else if (appState.todaySubmitted) {
+                bar.className = 'bg-amber-50 rounded-3xl border-4 border-amber-300 p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-amber-200 border-2 border-amber-400 text-amber-800 flex items-center justify-center text-xl shrink-0';
+                iconBox.textContent = '⏳';
+                title.textContent = '已送出，等待家長確認中';
+                desc.textContent = '任務已鎖定無法修改，請家長輸入密碼按下確認！';
+                btns.innerHTML = `
+                    <button type="button" onclick="openPinModalForConfirm()"
+                        class="w-full sm:w-auto btn-3d bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-950 px-5 py-2.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-amber-300"></i>
+                        <span>家長確認完成</span>
+                    </button>
+                `;
+            } else {
+                bar.className = 'bg-white rounded-3xl border-4 border-sky-200 p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-sky-100 border-2 border-sky-300 text-sky-600 flex items-center justify-center text-xl shrink-0';
+                iconBox.textContent = '📝';
+                title.textContent = `任務進行中（已完成 ${done} / ${total}）`;
+                desc.textContent = '送出後將鎖定無法再修改，請確認打勾都正確喔！';
+                btns.innerHTML = `
+                    <button type="button" onclick="submitTodayTasks()"
+                        class="w-full sm:w-auto btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 px-5 py-2.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>送出今日任務</span>
+                    </button>
+                `;
+            }
+        }
+
+        function submitTodayTasks() {
+            if (appState.todaySubmitted || appState.todayParentConfirmed) return;
+            appState.todaySubmitted = true;
+            recordTodayHistory();
+            saveState();
+            renderAll();
+            playCheckSound();
+            showToast('📨 今日任務已送出並鎖定，請等待家長確認！');
         }
 
         function toggleTask(taskId) {
+            if (appState.todaySubmitted || appState.todayParentConfirmed) {
+                showToast('🔒 今日任務已鎖定，無法再修改喔！');
+                return;
+            }
             const task = (appState.tasks || []).find(t => t.id === taskId);
             if (!task) return;
             task.done = !task.done;
@@ -1211,6 +1484,18 @@
                 }
             }
 
+            // 1.5 每日必練：優先出滿 5 題「8 整數四則運算」（在「全部」或「數學」分頁時觸發）
+            const fourOpsTarget = appState.dailyFourOpsTarget ?? 5;
+            const fourOpsDone = appState.todayFourOpsDone || 0;
+            if ((currentQuizSubject === 'all' || currentQuizSubject === 'math') && fourOpsDone < fourOpsTarget) {
+                currentQuestion = generateMathQuestion('m_four_ops');
+                currentQuestion._isDailyFourOps = true;
+                currentQuestion._dailyFourOpsIndex = fourOpsDone + 1;
+                currentQuestion._dailyFourOpsTarget = fourOpsTarget;
+                renderQuestionCard();
+                return;
+            }
+
             // 2. 檢查目前允許出題的科目與範圍
             const activeSubjects = (currentQuizSubject === 'all' ? ['chinese', 'math', 'science', 'social'] : [currentQuizSubject])
                 .filter(sub => (scopes[sub] || []).length > 0);
@@ -1239,17 +1524,16 @@
                 return;
             }
 
-            // 國語、自然、社會：從靜態題庫中使用「防重複洗牌機制」
+            // 國語、自然、社會：優先使用「防重複洗牌機制」，一輪做完後自動啟用智慧變體產生器（確保無限不重複、選項自動重洗）
             const pool = QUIZ_QUESTIONS.filter(q => q.subject === chosenSub && subScopes.includes(q.scopeId));
             let available = pool.filter(q => !usedQuestionIds.has(q.id));
-            if (available.length === 0) {
-                // 這一科的範圍已經全做過一輪，自動重置該科紀錄
-                pool.forEach(q => usedQuestionIds.delete(q.id));
-                available = pool;
+            if (available.length > 0) {
+                currentQuestion = available[Math.floor(Math.random() * available.length)];
+                usedQuestionIds.add(currentQuestion.id);
+            } else {
+                const chosenScope = subScopes[Math.floor(Math.random() * subScopes.length)];
+                currentQuestion = generateSmartVariantQuestion(chosenSub, chosenScope) || pool[Math.floor(Math.random() * pool.length)];
             }
-
-            currentQuestion = available[Math.floor(Math.random() * available.length)];
-            if (currentQuestion) usedQuestionIds.add(currentQuestion.id);
             renderQuestionCard();
         }
 
@@ -1258,12 +1542,16 @@
             const reviewBadge = currentQuestion._isReview
                 ? `<span class="inline-block bg-rose-100 text-rose-700 border border-rose-300 text-xs font-black px-2.5 py-0.5 rounded-full ml-1.5">🔄 錯題複習</span>`
                 : '';
+            const dailyFourOpsBadge = currentQuestion._isDailyFourOps
+                ? `<span class="inline-block bg-sky-100 text-sky-700 border border-sky-300 text-xs font-black px-2.5 py-0.5 rounded-full ml-1.5">🧮 每日必練 ${currentQuestion._dailyFourOpsIndex}/${currentQuestion._dailyFourOpsTarget}</span>`
+                : '';
             document.getElementById('quiz-body').innerHTML = `
                 ${limitReached ? `<div class="bg-yellow-50 border-2 border-yellow-300 rounded-2xl p-3 text-center text-xs sm:text-sm font-black text-yellow-800">🎉 今日加分獎勵已拿滿！還是可以繼續練習喔！</div>` : ''}
                 <div class="bg-purple-50/70 border-2 border-purple-200 rounded-3xl p-4 sm:p-5">
                     <div class="mb-3 flex flex-wrap items-center gap-1">
                         <span class="inline-block bg-purple-200/80 text-purple-900 text-xs font-black px-3 py-1 rounded-full">${escapeHtml(currentQuestion.unit)}</span>
                         ${reviewBadge}
+                        ${dailyFourOpsBadge}
                     </div>
                     <h4 class="text-base sm:text-xl font-black text-slate-800 leading-relaxed">${escapeHtml(currentQuestion.q)}</h4>
                 </div>
@@ -1299,6 +1587,11 @@
             if (isCorrect) {
                 playVictorySound();
                 fireConfetti();
+                // 若是每日必練的四則運算題，進度 +1
+                if (currentQuestion._isDailyFourOps) {
+                    appState.todayFourOpsDone = (appState.todayFourOpsDone || 0) + 1;
+                    saveState();
+                }
                 // 若是錯題複習且答對了，就從錯題佇列中移除
                 if (currentQuestion._isReview && Array.isArray(appState.wrongQuestionsQueue)) {
                     appState.wrongQuestionsQueue = appState.wrongQuestionsQueue.filter(item => item.key !== currentQuestion._reviewKey);
@@ -1317,6 +1610,20 @@
                 }
             } else {
                 playUncheckSound();
+                // 累加錯題單元統計
+                if (!appState.wrongUnitStats || typeof appState.wrongUnitStats !== 'object') {
+                    appState.wrongUnitStats = {};
+                }
+                const statKey = `${currentQuestion.subject}|${currentQuestion.unit}`;
+                if (!appState.wrongUnitStats[statKey]) {
+                    appState.wrongUnitStats[statKey] = {
+                        subject: currentQuestion.subject,
+                        unit: currentQuestion.unit,
+                        count: 0
+                    };
+                }
+                appState.wrongUnitStats[statKey].count += 1;
+
                 // 答錯時加入「隔天」的錯題複習佇列
                 if (!Array.isArray(appState.wrongQuestionsQueue)) appState.wrongQuestionsQueue = [];
                 const tomorrow = new Date();
@@ -1451,12 +1758,73 @@
                     <span class="text-[10px] font-bold text-slate-500">${m.label}</span>
                 </div>
             `).join('');
+
+            renderWrongUnitStats();
+        }
+
+        function renderWrongUnitStats() {
+            const container = document.getElementById('chart-wrong-units');
+            if (!container) return;
+            const stats = appState.wrongUnitStats || {};
+            const list = Object.values(stats)
+                .filter(item => item && item.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 10);
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-xs font-bold text-rose-700/70 bg-white/80 border border-rose-200 rounded-xl p-4 text-center">🎉 目前沒有錯題紀錄，繼續保持！</div>`;
+                return;
+            }
+
+            const maxCount = list[0].count || 1;
+            const subjectMeta = {
+                chinese: { icon: '📖', badge: 'bg-amber-100 text-amber-800 border-amber-300' },
+                math: { icon: '🧮', badge: 'bg-sky-100 text-sky-800 border-sky-300' },
+                science: { icon: '🔬', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+                social: { icon: '🗺️', badge: 'bg-purple-100 text-purple-800 border-purple-300' }
+            };
+
+            container.innerHTML = list.map(item => {
+                const meta = subjectMeta[item.subject] || { icon: '📌', badge: 'bg-slate-100 text-slate-700 border-slate-300' };
+                const widthPct = Math.max(8, Math.round((item.count / maxCount) * 100));
+                return `
+                    <div class="bg-white border border-rose-200 rounded-xl p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-black">
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0 ${meta.badge}">${meta.icon}</span>
+                                <span class="text-slate-700 truncate">${escapeHtml(item.unit)}</span>
+                            </span>
+                            <span class="text-rose-600 shrink-0">錯 ${item.count} 題</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-rose-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-rose-400 to-orange-400 rounded-full transition-all duration-300" style="width:${widthPct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearWrongUnitStats() {
+            appState.wrongUnitStats = {};
+            saveState();
+            renderWrongUnitStats();
+            showToast('已清除錯題單元統計');
         }
 
         // ==========================================
         // 9. 家長密碼與設定（星期排程）
         // ==========================================
         function openPinModal() {
+            pinPurpose = 'parent';
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+            document.getElementById('pin-modal').classList.remove('hidden');
+            document.getElementById('pin-modal').classList.add('flex');
+            setTimeout(() => document.getElementById('pin-input').focus(), 100);
+        }
+
+        function openPinModalForConfirm() {
+            pinPurpose = 'confirmDay';
             document.getElementById('pin-input').value = '';
             document.getElementById('pin-error').classList.add('hidden');
             document.getElementById('pin-modal').classList.remove('hidden');
@@ -1473,7 +1841,17 @@
             const val = document.getElementById('pin-input').value.trim();
             if (val === (appState.pin || '0000')) {
                 closePinModal();
-                openParentModal();
+                if (pinPurpose === 'confirmDay') {
+                    appState.todayParentConfirmed = true;
+                    recordTodayHistory();
+                    saveState();
+                    renderAll();
+                    playVictorySound();
+                    fireConfetti();
+                    showToast('✅ 家長已確認完成，今日任務已正式鎖定！');
+                } else {
+                    openParentModal();
+                }
             } else {
                 const card = document.getElementById('pin-card');
                 document.getElementById('pin-error').classList.remove('hidden');
@@ -1728,6 +2106,20 @@
             renderParentScopes();
         }
 
+        function applyFinalExamScopes() {
+            appState.selectedScopes = getDefaultSelectedScopes();
+            saveState();
+            renderParentScopes();
+            showToast('🎯 已套用四年級期末考範圍！');
+        }
+
+        function applyAllScopes() {
+            appState.selectedScopes = getAllSelectedScopes();
+            saveState();
+            renderParentScopes();
+            showToast('📚 已全選全學期所有單元！');
+        }
+
         function restoreDefaultTasks() {
             appState.tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
             hasCelebratedToday = false;
@@ -1741,6 +2133,9 @@
         function resetTodayProgress() {
             appState.tasks.forEach(t => t.done = false);
             appState.todayBonusCorrect = 0;
+            appState.todayFourOpsDone = 0;
+            appState.todaySubmitted = false;
+            appState.todayParentConfirmed = false;
             hasCelebratedToday = false;
             recordTodayHistory();
             resetTimer();
