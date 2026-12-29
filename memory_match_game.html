@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>翻牌記憶配對</title>
+    <!-- iPad 加入主畫面 App (PWA) 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="翻牌記憶配對">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#f472b6">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js 音效庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #ede9fe 50%, #dbeafe 100%);
+            overflow-x: hidden;
+        }
+        .font-game {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+        }
+        .btn-3d {
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+        .card-wrap {
+            perspective: 700px;
+            aspect-ratio: 1 / 1.08;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        .card-wrap.flipped .card-inner,
+        .card-wrap.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 1rem;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+        }
+        .card-front {
+            background: linear-gradient(145deg, #f472b6, #ec4899);
+            border-color: #db2777;
+            color: #ffffff;
+            font-size: 1.75rem;
+        }
+        .card-back {
+            background: #ffffff;
+            border-color: #f9a8d4;
+            transform: rotateY(180deg);
+            font-size: 2.2rem;
+        }
+        .card-wrap.matched .card-back {
+            background: #ecfdf5;
+            border-color: #34d399;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-800">
+
+    <!-- 頂部 HUD -->
+    <header class="w-full max-w-2xl mx-auto px-3 sm:px-5 pt-3 pb-2 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2">
+            <div class="bg-white/90 border-2 border-pink-300 rounded-2xl px-3.5 py-1.5 shadow-sm text-center min-w-[78px]">
+                <div class="text-[10px] font-bold text-pink-600 leading-none">步數</div>
+                <div id="hud-moves" class="font-game text-xl font-bold text-slate-800">0</div>
+            </div>
+            <div class="bg-white/90 border-2 border-indigo-300 rounded-2xl px-3.5 py-1.5 shadow-sm text-center min-w-[78px]">
+                <div class="text-[10px] font-bold text-indigo-600 leading-none">時間</div>
+                <div id="hud-time" class="font-game text-xl font-bold text-slate-800">0s</div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" onclick="openLeaderboard()"
+                class="btn-3d w-10 h-10 rounded-2xl bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-500 flex items-center justify-center text-lg"
+                title="最佳紀錄排行榜">
+                🏆
+            </button>
+            <button id="sound-btn" type="button" onclick="toggleSound()"
+                class="btn-3d w-10 h-10 rounded-2xl bg-white hover:bg-pink-50 text-slate-800 border-2 border-pink-300 flex items-center justify-center text-lg"
+                title="音效開關">
+                🔇
+            </button>
+            <button type="button" onclick="openSettings()"
+                class="btn-3d w-10 h-10 rounded-2xl bg-white hover:bg-pink-50 text-slate-800 border-2 border-pink-300 flex items-center justify-center text-lg"
+                title="遊戲設定">
+                ⚙️
+            </button>
+            <button type="button" onclick="startGame()"
+                class="btn-3d px-3.5 h-10 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white border-2 border-pink-700 text-xs font-black">
+                🔄 重開
+            </button>
+        </div>
+    </header>
+
+    <!-- 翻牌網格 -->
+    <main class="flex-1 w-full max-w-2xl mx-auto px-3 sm:px-5 pb-6 flex flex-col items-center justify-center">
+        <div id="grid" class="w-full grid gap-2.5 sm:gap-3.5"></div>
+    </main>
+
+    <!-- 開始畫面 Overlay -->
+    <div id="start-overlay" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[2px]">
+        <div class="animate-pop bg-white border-4 border-pink-300 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-5">
+            <div class="space-y-1">
+                <div class="text-5xl mb-1">🃏🐾🍓</div>
+                <h1 class="text-3xl sm:text-4xl font-black text-pink-600">翻牌記憶配對</h1>
+                <p class="text-xs sm:text-sm font-bold text-slate-500">翻出兩張一樣的圖案，挑戰最少步數通關！</p>
+            </div>
+
+            <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3 space-y-2">
+                <div class="text-xs font-black text-pink-800">選擇難度</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="quick-diff-easy" onclick="setDifficulty('easy')" class="py-2 rounded-xl border-2 text-xs font-black">4×4 輕鬆</button>
+                    <button type="button" id="quick-diff-normal" onclick="setDifficulty('normal')" class="py-2 rounded-xl border-2 text-xs font-black">6×6 普通</button>
+                    <button type="button" id="quick-diff-hard" onclick="setDifficulty('hard')" class="py-2 rounded-xl border-2 text-xs font-black">8×8 挑戰</button>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="startGame()"
+                    class="w-full btn-3d bg-gradient-to-b from-pink-400 to-pink-600 hover:from-pink-300 hover:to-pink-500 text-white border-2 border-pink-800 rounded-2xl py-3.5 text-xl font-black tracking-wider">
+                    ▶ 開始遊戲
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openLeaderboard()"
+                        class="btn-3d bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-500 rounded-2xl py-2.5 text-sm font-black">
+                        🏆 排行榜 Top 10
+                    </button>
+                    <button type="button" onclick="openSettings()"
+                        class="btn-3d bg-pink-100 hover:bg-pink-200 text-pink-900 border-2 border-pink-300 rounded-2xl py-2.5 text-sm font-black">
+                        ⚙️ 進階設定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定選單 Overlay -->
+    <div id="settings-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="animate-pop bg-white border-4 border-pink-300 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-pink-700">⚙️ 遊戲設定</h2>
+                <button type="button" onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black">✕</button>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="text-xs font-black text-slate-600">卡片難度</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="set-diff-easy" onclick="setDifficulty('easy')" class="py-2 rounded-xl border-2 text-xs font-black">4×4 輕鬆</button>
+                    <button type="button" id="set-diff-normal" onclick="setDifficulty('normal')" class="py-2 rounded-xl border-2 text-xs font-black">6×6 普通</button>
+                    <button type="button" id="set-diff-hard" onclick="setDifficulty('hard')" class="py-2 rounded-xl border-2 text-xs font-black">8×8 挑戰</button>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="text-xs font-black text-slate-600">圖案主題</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="set-theme-animals" onclick="setTheme('animals')" class="py-2 rounded-xl border-2 text-xs font-black">🐶 可愛動物</button>
+                    <button type="button" id="set-theme-fruits" onclick="setTheme('fruits')" class="py-2 rounded-xl border-2 text-xs font-black">🍓 美味水果</button>
+                </div>
+            </div>
+
+            <label class="flex items-center justify-between cursor-pointer text-sm font-black bg-pink-50 border-2 border-pink-200 rounded-2xl p-3">
+                <span>🔊 遊戲音效</span>
+                <input id="set-sound" type="checkbox" onchange="toggleSoundFromSettings()" class="w-5 h-5 accent-pink-500">
+            </label>
+
+            <button type="button" onclick="closeSettings()" class="w-full btn-3d bg-pink-500 hover:bg-pink-400 text-white border-2 border-pink-700 rounded-2xl py-2.5 text-sm font-black">
+                完成設定
+            </button>
+        </div>
+    </div>
+
+    <!-- 通關視窗 Overlay -->
+    <div id="win-overlay" class="fixed inset-0 z-20 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="animate-pop bg-white border-4 border-emerald-400 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="text-5xl">🎉</div>
+            <h2 class="text-2xl font-black text-emerald-700">全部配對成功！</h2>
+            <div class="grid grid-cols-2 gap-2.5 bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+                <div>
+                    <div class="text-[11px] font-bold text-emerald-700">使用步數</div>
+                    <div id="win-moves" class="font-game text-3xl font-bold text-emerald-600">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-emerald-700">花費時間</div>
+                    <div id="win-time" class="font-game text-3xl font-bold text-indigo-600">0s</div>
+                </div>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button type="button" onclick="startGame()" class="w-full btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-700 rounded-2xl py-3 text-lg font-black">
+                    🔄 再玩一次
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openLeaderboard()" class="btn-3d bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-500 rounded-2xl py-2.5 text-sm font-black">
+                        🏆 排行榜
+                    </button>
+                    <button type="button" onclick="backToMenu()" class="btn-3d bg-pink-100 hover:bg-pink-200 text-pink-900 border-2 border-pink-300 rounded-2xl py-2.5 text-sm font-black">
+                        🏠 回主選單
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 排行榜 Overlay -->
+    <div id="leaderboard-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="animate-pop bg-white border-4 border-pink-300 rounded-3xl max-w-md w-full max-h-[88vh] flex flex-col p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-pink-700">🏆 前 10 名最佳成績</h2>
+                <button type="button" onclick="closeLeaderboard()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="lb-tab-easy" onclick="switchLeaderboardTab('easy')" class="py-2 rounded-xl border-2 text-xs font-black">4×4 輕鬆</button>
+                <button type="button" id="lb-tab-normal" onclick="switchLeaderboardTab('normal')" class="py-2 rounded-xl border-2 text-xs font-black">6×6 普通</button>
+                <button type="button" id="lb-tab-hard" onclick="switchLeaderboardTab('hard')" class="py-2 rounded-xl border-2 text-xs font-black">8×8 挑戰</button>
+            </div>
+            <div id="leaderboard-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[200px]"></div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="clearLeaderboard()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs font-black">清除此難度紀錄</button>
+                <button type="button" onclick="closeLeaderboard()" class="btn-3d px-5 py-2 rounded-xl bg-pink-500 hover:bg-pink-400 text-white border-2 border-pink-700 text-sm font-black">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SETTINGS_KEY = 'memory_match_settings_v1';
+        const LEADERBOARD_KEY = 'memory_match_leaderboard_v1';
+
+        const THEMES = {
+            animals: [
+                '🐶', '🐱', '🐰', '🐼', '🦊', '🐸', '🦁', '🐯',
+                '🐨', '🐧', '🐻', '🐷', '🐮', '🐵', '🐔', '🦆',
+                '🦉', '🐢', '🐙', '🐳', '🐬', '🦋', '🐝', '🐞',
+                '🦄', '🦒', '🐘', '🦔', '🐿️', '🦓', '🦘', ' flamingo'.trim().replace('flamingo', '🦩')
+            ],
+            fruits: [
+                '🍓', '🍉', '🍎', '🍊', '🍋', '🍌', '🍇', '🍍',
+                '🥝', '🍑', '🍒', '🥭', '🍐', '🍏', '🫐', '🍈',
+                '🥥', '🍅', '🥑', '🌽', '🥕', '🥦', '🍆', '🍄',
+                '🧁', '🍩', '🍪', '🍰', '🍫', '🍬', '🍭', '🍯'
+            ]
+        };
+
+        const DIFFS = {
+            easy: { cols: 4, pairs: 8 },    // 4x4 = 16
+            normal: { cols: 6, pairs: 18 }, // 6x6 = 36
+            hard: { cols: 8, pairs: 32 }    // 8x8 = 64
+        };
+
+        let settings = { difficulty: 'normal', theme: 'animals', soundEnabled: false };
+        let leaderboards = { easy: [], normal: [], hard: [] };
+        let lbActiveTab = 'normal';
+
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = false;
+        let matchedPairs = 0;
+        let totalPairs = 8;
+        let moves = 0;
+        let seconds = 0;
+        let timerId = null;
+        let flipSynth = null;
+        let matchSynth = null;
+
+        function loadSavedData() {
+            try {
+                const s = localStorage.getItem(SETTINGS_KEY);
+                if (s) settings = Object.assign(settings, JSON.parse(s));
+                const lb = localStorage.getItem(LEADERBOARD_KEY);
+                if (lb) {
+                    const p = JSON.parse(lb);
+                    leaderboards.easy = Array.isArray(p.easy) ? p.easy : [];
+                    leaderboards.normal = Array.isArray(p.normal) ? p.normal : [];
+                    leaderboards.hard = Array.isArray(p.hard) ? p.hard : [];
+                }
+            } catch (e) {}
+            updateSettingsUI();
+        }
+
+        function saveSettings() {
+            try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+        }
+
+        function saveScore() {
+            const d = settings.difficulty;
+            if (!Array.isArray(leaderboards[d])) leaderboards[d] = [];
+            const now = new Date();
+            leaderboards[d].push({
+                moves,
+                seconds,
+                date: `${now.getMonth() + 1}/${now.getDate()}`,
+                ts: Date.now()
+            });
+            leaderboards[d].sort((a, b) => a.moves - b.moves || a.seconds - b.seconds);
+            leaderboards[d] = leaderboards[d].slice(0, 10);
+            try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboards)); } catch (e) {}
+        }
+
+        function ensureSynths() {
+            if (typeof Tone === 'undefined') return;
+            try {
+                if (!flipSynth) flipSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.005, decay: 0.05, sustain: 0, release: 0.04 } }).toDestination();
+                if (!matchSynth) matchSynth = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.12, sustain: 0, release: 0.06 } }).toDestination();
+            } catch (e) {}
+        }
+
+        function playFlip() {
+            if (!settings.soundEnabled) return;
+            ensureSynths();
+            try { if (flipSynth) flipSynth.triggerAttackRelease('C5', '32n'); } catch (e) {}
+        }
+
+        function playMatch() {
+            if (!settings.soundEnabled) return;
+            ensureSynths();
+            try { if (matchSynth) matchSynth.triggerAttackRelease('G5', '16n'); } catch (e) {}
+        }
+
+        function setDifficulty(d) {
+            settings.difficulty = d;
+            saveSettings();
+            updateSettingsUI();
+        }
+
+        function setTheme(t) {
+            settings.theme = t;
+            saveSettings();
+            updateSettingsUI();
+        }
+
+        function toggleSound() {
+            settings.soundEnabled = !settings.soundEnabled;
+            saveSettings();
+            updateSettingsUI();
+            if (settings.soundEnabled && typeof Tone !== 'undefined') {
+                Tone.start().catch(() => {});
+                playFlip();
+            }
+        }
+
+        function toggleSoundFromSettings() {
+            settings.soundEnabled = document.getElementById('set-sound').checked;
+            saveSettings();
+            updateSettingsUI();
+            if (settings.soundEnabled && typeof Tone !== 'undefined') {
+                Tone.start().catch(() => {});
+                playFlip();
+            }
+        }
+
+        function updateSettingsUI() {
+            const active = 'bg-pink-500 text-white border-pink-700 shadow-sm';
+            const inactive = 'bg-white text-pink-900 border-pink-300 hover:bg-pink-50';
+            ['easy', 'normal', 'hard'].forEach(d => {
+                const q = document.getElementById(`quick-diff-${d}`);
+                const s = document.getElementById(`set-diff-${d}`);
+                if (q) q.className = `py-2 rounded-xl border-2 text-xs font-black transition ${settings.difficulty === d ? active : inactive}`;
+                if (s) s.className = `py-2 rounded-xl border-2 text-xs font-black transition ${settings.difficulty === d ? active : inactive}`;
+            });
+            ['animals', 'fruits'].forEach(t => {
+                const btn = document.getElementById(`set-theme-${t}`);
+                if (btn) btn.className = `py-2 rounded-xl border-2 text-xs font-black transition ${settings.theme === t ? active : inactive}`;
+            });
+            document.getElementById('set-sound').checked = settings.soundEnabled;
+            document.getElementById('sound-btn').textContent = settings.soundEnabled ? '🔊' : '🔇';
+        }
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function startGame() {
+            if (settings.soundEnabled && typeof Tone !== 'undefined') Tone.start().catch(() => {});
+            clearInterval(timerId);
+            firstCard = null;
+            secondCard = null;
+            lockBoard = false;
+            matchedPairs = 0;
+            moves = 0;
+            seconds = 0;
+            document.getElementById('hud-moves').textContent = '0';
+            document.getElementById('hud-time').textContent = '0s';
+
+            document.getElementById('start-overlay').classList.add('hidden');
+            document.getElementById('start-overlay').classList.remove('flex');
+            document.getElementById('win-overlay').classList.add('hidden');
+            document.getElementById('win-overlay').classList.remove('flex');
+
+            const cfg = DIFFS[settings.difficulty] || DIFFS.normal;
+            totalPairs = cfg.pairs;
+            const symbols = (THEMES[settings.theme] || THEMES.animals).slice(0, cfg.pairs);
+            const deck = shuffle([...symbols, ...symbols]);
+
+            const grid = document.getElementById('grid');
+            grid.style.gridTemplateColumns = `repeat(${cfg.cols}, minmax(0, 1fr))`;
+            grid.className = cfg.cols === 8
+                ? 'w-full grid gap-1 sm:gap-1.5'
+                : (cfg.cols === 6 ? 'w-full grid gap-1.5 sm:gap-2' : 'w-full grid gap-2.5 sm:gap-3.5');
+            grid.innerHTML = '';
+
+            const frontSize = cfg.cols === 8 ? 'text-xs sm:text-base' : (cfg.cols === 6 ? 'text-base sm:text-xl' : 'text-2xl sm:text-3xl');
+            const backSize = cfg.cols === 8 ? 'text-base sm:text-2xl' : (cfg.cols === 6 ? 'text-xl sm:text-3xl' : 'text-3xl sm:text-4xl');
+
+            deck.forEach(sym => {
+                const wrap = document.createElement('div');
+                wrap.className = 'card-wrap';
+                wrap.dataset.symbol = sym;
+                wrap.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-front font-game ${frontSize}">?</div>
+                        <div class="card-face card-back ${backSize}">${sym}</div>
+                    </div>
+                `;
+                wrap.addEventListener('click', () => flipCard(wrap));
+                grid.appendChild(wrap);
+            });
+
+            timerId = setInterval(() => {
+                seconds++;
+                document.getElementById('hud-time').textContent = `${seconds}s`;
+            }, 1000);
+        }
+
+        function flipCard(card) {
+            if (lockBoard || card === firstCard || card.classList.contains('matched')) return;
+            playFlip();
+            card.classList.add('flipped');
+
+            if (!firstCard) {
+                firstCard = card;
+                return;
+            }
+
+            secondCard = card;
+            moves++;
+            document.getElementById('hud-moves').textContent = moves;
+            lockBoard = true;
+
+            if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+                firstCard.classList.add('matched');
+                secondCard.classList.add('matched');
+                matchedPairs++;
+                playMatch();
+                firstCard = null;
+                secondCard = null;
+                lockBoard = false;
+
+                if (matchedPairs === totalPairs) {
+                    clearInterval(timerId);
+                    saveScore();
+                    document.getElementById('win-moves').textContent = moves;
+                    document.getElementById('win-time').textContent = `${seconds}s`;
+                    const w = document.getElementById('win-overlay');
+                    w.classList.remove('hidden');
+                    w.classList.add('flex');
+                }
+            } else {
+                setTimeout(() => {
+                    firstCard.classList.remove('flipped');
+                    secondCard.classList.remove('flipped');
+                    firstCard = null;
+                    secondCard = null;
+                    lockBoard = false;
+                }, 650);
+            }
+        }
+
+        function backToMenu() {
+            clearInterval(timerId);
+            document.getElementById('win-overlay').classList.add('hidden');
+            document.getElementById('win-overlay').classList.remove('flex');
+            const s = document.getElementById('start-overlay');
+            s.classList.remove('hidden');
+            s.classList.add('flex');
+        }
+
+        function openSettings() {
+            updateSettingsUI();
+            const el = document.getElementById('settings-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeSettings() {
+            const el = document.getElementById('settings-overlay');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openLeaderboard() {
+            lbActiveTab = settings.difficulty;
+            renderLeaderboard();
+            const el = document.getElementById('leaderboard-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeLeaderboard() {
+            const el = document.getElementById('leaderboard-overlay');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function switchLeaderboardTab(d) {
+            lbActiveTab = d;
+            renderLeaderboard();
+        }
+
+        function clearLeaderboard() {
+            leaderboards[lbActiveTab] = [];
+            try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboards)); } catch (e) {}
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const active = 'bg-pink-500 text-white border-pink-700 shadow-sm';
+            const inactive = 'bg-white text-pink-900 border-pink-300 hover:bg-pink-50';
+            ['easy', 'normal', 'hard'].forEach(d => {
+                document.getElementById(`lb-tab-${d}`).className = `py-2 rounded-xl border-2 text-xs font-black transition ${lbActiveTab === d ? active : inactive}`;
+            });
+            const listEl = document.getElementById('leaderboard-list');
+            const rows = leaderboards[lbActiveTab] || [];
+            if (rows.length === 0) {
+                listEl.innerHTML = `<div class="bg-pink-50 border-2 border-dashed border-pink-300 rounded-2xl p-8 text-center text-sm font-bold text-pink-700/80">目前還沒有紀錄，快來挑戰最少步數吧！</div>`;
+                return;
+            }
+            const medals = ['🥇', '🥈', '🥉'];
+            listEl.innerHTML = rows.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border-2 ${idx === 0 ? 'bg-amber-100 border-amber-400' : 'bg-white border-pink-200'}">
+                    <div class="flex items-center gap-2.5">
+                        ${idx < 3 ? `<span class="text-xl w-8 text-center">${medals[idx]}</span>` : `<span class="w-8 h-7 rounded-lg bg-pink-200 text-pink-900 font-game text-xs font-bold flex items-center justify-center">${idx + 1}</span>`}
+                        <div>
+                            <div class="font-game text-lg font-bold text-slate-800 leading-none">${item.moves} 步 <span class="text-xs text-indigo-600">(${item.seconds}s)</span></div>
+                            <div class="text-[10px] font-bold text-slate-500 mt-0.5">${item.date || ''}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.onload = function () {
+            loadSavedData();
+        };
+    </script>
+</body>
+</html>

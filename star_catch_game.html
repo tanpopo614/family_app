@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>接星星大作戰</title>
+    <!-- iPad 加入主畫面 App (PWA) 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="接星星大作戰">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1e1b4b">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js 音效庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+            background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+            touch-action: none;
+        }
+        .font-game {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+        }
+        .btn-3d {
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        }
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: ew-resize;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- 遊戲畫布 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 頂部 HUD 資訊列 -->
+    <header class="fixed top-0 left-0 right-0 z-10 pointer-events-none px-3 sm:px-5 pt-3 flex items-start justify-between gap-2">
+        <!-- 左側：分數與最高分 -->
+        <div class="flex flex-col gap-1.5">
+            <div class="flex items-center gap-2 bg-slate-900/60 backdrop-blur-sm border-2 border-indigo-400/60 rounded-2xl px-3.5 py-1.5 shadow-lg">
+                <span class="text-xl">⭐</span>
+                <div>
+                    <div class="text-[10px] font-bold text-indigo-200 leading-none">目前分數</div>
+                    <div id="hud-score" class="font-game text-2xl sm:text-3xl font-bold text-white leading-tight">0</div>
+                </div>
+            </div>
+            <div class="bg-slate-900/50 rounded-xl px-2.5 py-1 text-[11px] font-bold text-indigo-200 w-fit">
+                最高分：<span id="hud-best" class="font-game text-yellow-300">0</span>
+            </div>
+        </div>
+
+        <!-- 中間：模式狀態（時間或愛心） -->
+        <div class="bg-slate-900/60 backdrop-blur-sm border-2 border-white/20 rounded-2xl px-4 py-1.5 shadow-lg text-center min-w-[110px]">
+            <div id="hud-mode-label" class="text-[10px] font-bold text-indigo-200 leading-none mb-0.5">⏱️ 剩餘時間</div>
+            <div id="hud-mode-value" class="font-game text-xl sm:text-2xl font-bold text-white leading-tight">60s</div>
+        </div>
+
+        <!-- 右側按鈕群 -->
+        <div class="pointer-events-auto flex items-center gap-2">
+            <button type="button" onclick="openLeaderboard()"
+                class="btn-3d w-11 h-11 rounded-2xl bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-500 flex items-center justify-center text-lg"
+                title="前 10 名排行榜">
+                🏆
+            </button>
+            <button id="sound-btn" type="button" onclick="toggleSound()"
+                class="btn-3d w-11 h-11 rounded-2xl bg-indigo-100 hover:bg-white text-indigo-950 border-2 border-indigo-300 flex items-center justify-center text-lg"
+                title="音效開關">
+                🔇
+            </button>
+            <button type="button" onclick="openSettings()"
+                class="btn-3d w-11 h-11 rounded-2xl bg-indigo-100 hover:bg-white text-indigo-950 border-2 border-indigo-300 flex items-center justify-center text-lg"
+                title="遊戲設定">
+                ⚙️
+            </button>
+        </div>
+    </header>
+
+    <!-- 開始畫面 Overlay -->
+    <div id="start-overlay" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-[2px]">
+        <div class="animate-pop bg-gradient-to-b from-indigo-50 to-sky-100 text-indigo-950 border-4 border-indigo-400 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-5">
+            <div class="space-y-1">
+                <div class="text-5xl mb-1">⭐🧺💎</div>
+                <h1 class="text-3xl sm:text-4xl font-black tracking-wide text-indigo-900">接星星大作戰</h1>
+                <p class="text-xs sm:text-sm font-bold text-indigo-700">左右滑動接住星星與寶石，小心炸彈💣與烏雲⛈️！</p>
+            </div>
+
+            <!-- 快速選擇玩法模式 -->
+            <div class="bg-white/80 border-2 border-indigo-200 rounded-2xl p-3 space-y-2 text-left">
+                <div class="text-xs font-black text-indigo-900 text-center">選擇玩法模式</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="quick-mode-timed" onclick="setMode('timed')"
+                        class="py-2.5 px-2 rounded-xl border-2 text-xs sm:text-sm font-black transition flex flex-col items-center gap-0.5">
+                        <span class="text-lg">⏱️</span>
+                        <span>限時 60 秒</span>
+                    </button>
+                    <button type="button" id="quick-mode-lives" onclick="setMode('lives')"
+                        class="py-2.5 px-2 rounded-xl border-2 text-xs sm:text-sm font-black transition flex flex-col items-center gap-0.5">
+                        <span class="text-lg">❤️</span>
+                        <span>三條命模式</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="startGame()"
+                    class="w-full btn-3d bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-white border-2 border-emerald-800 rounded-2xl py-3.5 text-xl font-black tracking-wider">
+                    ▶ 開始遊戲
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openLeaderboard()"
+                        class="btn-3d bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-500 rounded-2xl py-2.5 text-sm font-black">
+                        🏆 排行榜 Top 10
+                    </button>
+                    <button type="button" onclick="openSettings()"
+                        class="btn-3d bg-indigo-200 hover:bg-indigo-300 text-indigo-900 border-2 border-indigo-400 rounded-2xl py-2.5 text-sm font-black">
+                        ⚙️ 進階設定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定選單 Overlay -->
+    <div id="settings-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="animate-pop bg-gradient-to-b from-indigo-50 to-sky-100 text-indigo-950 border-4 border-indigo-400 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-indigo-900">⚙️ 遊戲設定</h2>
+                <button type="button" onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white font-black text-indigo-900">✕</button>
+            </div>
+
+            <!-- 玩法模式 -->
+            <div class="space-y-1.5">
+                <div class="text-xs font-black text-indigo-800">玩法模式</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="set-mode-timed" onclick="setMode('timed')" class="py-2 rounded-xl border-2 text-xs font-black">⏱️ 限時 60 秒</button>
+                    <button type="button" id="set-mode-lives" onclick="setMode('lives')" class="py-2 rounded-xl border-2 text-xs font-black">❤️ 三條命模式</button>
+                </div>
+            </div>
+
+            <!-- 難度速度 -->
+            <div class="space-y-1.5">
+                <div class="text-xs font-black text-indigo-800">掉落速度難度</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="set-diff-easy" onclick="setDifficulty('easy')" class="py-2 rounded-xl border-2 text-xs font-black">🐢 輕鬆</button>
+                    <button type="button" id="set-diff-normal" onclick="setDifficulty('normal')" class="py-2 rounded-xl border-2 text-xs font-black">🐇 普通</button>
+                    <button type="button" id="set-diff-hard" onclick="setDifficulty('hard')" class="py-2 rounded-xl border-2 text-xs font-black">🔥 挑戰</button>
+                </div>
+            </div>
+
+            <!-- 開關區 -->
+            <div class="bg-white/80 border-2 border-indigo-200 rounded-2xl p-3 space-y-3">
+                <label class="flex items-center justify-between cursor-pointer text-sm font-black text-indigo-900">
+                    <span>💣 出現炸彈/烏雲</span>
+                    <input id="set-hazards" type="checkbox" onchange="toggleHazards()" class="w-5 h-5 accent-indigo-600">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer text-sm font-black text-indigo-900">
+                    <span>🔊 遊戲音效</span>
+                    <input id="set-sound" type="checkbox" onchange="toggleSoundFromSettings()" class="w-5 h-5 accent-indigo-600">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer text-sm font-black text-indigo-900">
+                    <div>
+                        <div>🚀 省電流暢模式</div>
+                        <div class="text-[10px] font-bold text-indigo-700/80">舊款 iPad 建議開啟，減少卡頓</div>
+                    </div>
+                    <input id="set-perf" type="checkbox" onchange="togglePerfMode()" class="w-5 h-5 accent-indigo-600 shrink-0">
+                </label>
+            </div>
+
+            <button type="button" onclick="closeSettings()" class="w-full btn-3d bg-indigo-500 hover:bg-indigo-400 text-white border-2 border-indigo-700 rounded-2xl py-2.5 text-sm font-black">
+                完成設定
+            </button>
+        </div>
+    </div>
+
+    <!-- 遊戲結束 Overlay -->
+    <div id="gameover-overlay" class="fixed inset-0 z-20 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="animate-pop bg-gradient-to-b from-indigo-50 to-sky-100 text-indigo-950 border-4 border-indigo-400 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div id="go-emoji" class="text-5xl">🎉</div>
+            <h2 id="go-title" class="text-2xl font-black text-indigo-900">時間到！</h2>
+            <p id="go-reason" class="text-xs font-bold text-indigo-700">接了好多星星，太棒了！</p>
+
+            <div class="grid grid-cols-2 gap-2.5 bg-white/85 border-2 border-indigo-200 rounded-2xl p-3">
+                <div>
+                    <div class="text-[11px] font-bold text-indigo-700">本次得分</div>
+                    <div id="go-score" class="font-game text-3xl font-bold text-emerald-600">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-indigo-700">最高連擊</div>
+                    <div id="go-combo" class="font-game text-3xl font-bold text-amber-500">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button type="button" onclick="startGame()"
+                    class="w-full btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-700 rounded-2xl py-3 text-lg font-black">
+                    🔄 再玩一次
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openLeaderboard()"
+                        class="btn-3d bg-amber-300 hover:bg-amber-200 text-amber-950 border-2 border-amber-500 rounded-2xl py-2.5 text-sm font-black">
+                        🏆 排行榜
+                    </button>
+                    <button type="button" onclick="backToMenu()"
+                        class="btn-3d bg-indigo-200 hover:bg-indigo-300 text-indigo-900 border-2 border-indigo-400 rounded-2xl py-2.5 text-sm font-black">
+                        🏠 回主選單
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 前 10 名排行榜 Overlay -->
+    <div id="leaderboard-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+        <div class="animate-pop bg-gradient-to-b from-indigo-50 to-sky-100 text-indigo-950 border-4 border-indigo-400 rounded-3xl max-w-md w-full max-h-[88vh] flex flex-col p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-indigo-900">🏆 前 10 名最高分</h2>
+                <button type="button" onclick="closeLeaderboard()" class="w-9 h-9 rounded-xl bg-white/80 hover:bg-white font-black text-indigo-900">✕</button>
+            </div>
+
+            <!-- 模式頁籤 -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="lb-tab-timed" onclick="switchLeaderboardTab('timed')"
+                    class="py-2 rounded-xl border-2 text-xs font-black transition">
+                    ⏱️ 限時 60 秒
+                </button>
+                <button type="button" id="lb-tab-lives" onclick="switchLeaderboardTab('lives')"
+                    class="py-2 rounded-xl border-2 text-xs font-black transition">
+                    ❤️ 三條命模式
+                </button>
+            </div>
+
+            <!-- 排行榜清單 -->
+            <div id="leaderboard-list" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[200px]"></div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="clearLeaderboard()"
+                    class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs font-black transition">
+                    清除此模式紀錄
+                </button>
+                <button type="button" onclick="closeLeaderboard()"
+                    class="btn-3d px-5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white border-2 border-indigo-700 text-sm font-black">
+                    關閉
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 遊戲設定與全域狀態
+        // ==========================================
+        const SETTINGS_KEY = 'star_catch_settings_v1';
+        const BEST_KEY = 'star_catch_best_v1';
+        const LEADERBOARD_KEY = 'star_catch_leaderboard_v1';
+
+        const GOOD_ITEMS = [
+            { emoji: '⭐', color: '#fde047', score: 1, weight: 40 },
+            { emoji: '🪙', color: '#fbbf24', score: 1, weight: 30 },
+            { emoji: '🌟', color: '#fef08a', score: 2, weight: 18 },
+            { emoji: '💎', color: '#38bdf8', score: 3, weight: 12 }
+        ];
+
+        const HAZARD_ITEMS = [
+            { emoji: '💣', color: '#ef4444' },
+            { emoji: '⛈️', color: '#94a3b8' }
+        ];
+
+        const DIFFICULTIES = {
+            easy: { spawnMs: 850, minSpeed: 3.0, maxSpeed: 4.8, hazardChance: 0.14 },
+            normal: { spawnMs: 620, minSpeed: 4.2, maxSpeed: 6.5, hazardChance: 0.20 },
+            hard: { spawnMs: 440, minSpeed: 5.5, maxSpeed: 8.5, hazardChance: 0.26 }
+        };
+
+        let settings = {
+            mode: 'timed',      // 'timed' | 'lives'
+            difficulty: 'normal',
+            hazardsEnabled: true,
+            soundEnabled: false,
+            perfMode: false
+        };
+
+        let bestScores = { timed: 0, lives: 0 };
+        let leaderboards = { timed: [], lives: [] };
+        let lbActiveTab = 'timed';
+        let wasPlayingBeforeLb = false;
+        let wasPlayingBeforeSettings = false;
+
+        let canvas, ctx, width = 0, height = 0, dpr = 1;
+        let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+
+        let score = 0;
+        let lives = 3;
+        let timeLeft = 60;
+        let comboCount = 0;
+        let maxCombo = 0;
+        let timerId = null;
+        let lastSpawnAt = 0;
+
+        let basket = { x: 0, y: 0, width: 96, height: 64 };
+        let fallingItems = [];
+        let particles = [];
+        let floatingTexts = [];
+        let bgStars = [];
+
+        let catchSynth = null;
+        let hazardSynth = null;
+
+        // ==========================================
+        // 2. 資料存取與音效
+        // ==========================================
+        function loadSavedData() {
+            try {
+                const s = localStorage.getItem(SETTINGS_KEY);
+                if (s) settings = Object.assign(settings, JSON.parse(s));
+                const b = localStorage.getItem(BEST_KEY);
+                if (b) bestScores = Object.assign(bestScores, JSON.parse(b));
+                const lb = localStorage.getItem(LEADERBOARD_KEY);
+                if (lb) {
+                    const parsed = JSON.parse(lb);
+                    leaderboards.timed = Array.isArray(parsed.timed) ? parsed.timed : [];
+                    leaderboards.lives = Array.isArray(parsed.lives) ? parsed.lives : [];
+                }
+            } catch (e) {}
+            updateSettingsUI();
+            updateHUD();
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (e) {}
+        }
+
+        function saveBestScore() {
+            const key = settings.mode;
+            if (score > (bestScores[key] || 0)) {
+                bestScores[key] = score;
+                try {
+                    localStorage.setItem(BEST_KEY, JSON.stringify(bestScores));
+                } catch (e) {}
+            }
+        }
+
+        function saveScoreToLeaderboard() {
+            if (score <= 0) return;
+            const mode = settings.mode;
+            if (!Array.isArray(leaderboards[mode])) leaderboards[mode] = [];
+            const now = new Date();
+            const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+            leaderboards[mode].push({
+                score,
+                difficulty: settings.difficulty,
+                maxCombo,
+                date: dateStr,
+                ts: Date.now()
+            });
+            leaderboards[mode].sort((a, b) => b.score - a.score || b.ts - a.ts);
+            leaderboards[mode] = leaderboards[mode].slice(0, 10);
+            try {
+                localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboards));
+            } catch (e) {}
+        }
+
+        function ensureSynths() {
+            if (typeof Tone === 'undefined') return;
+            try {
+                if (!catchSynth) {
+                    catchSynth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.05 }
+                    }).toDestination();
+                }
+                if (!hazardSynth) {
+                    hazardSynth = new Tone.MembraneSynth().toDestination();
+                }
+            } catch (e) {}
+        }
+
+        function playCatchSound(pitchStep = 0) {
+            if (!settings.soundEnabled) return;
+            ensureSynths();
+            try {
+                if (catchSynth) {
+                    const notes = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];
+                    catchSynth.triggerAttackRelease(notes[Math.min(pitchStep, notes.length - 1)], '16n');
+                }
+            } catch (e) {}
+        }
+
+        function playHazardSound() {
+            if (!settings.soundEnabled) return;
+            ensureSynths();
+            try {
+                if (hazardSynth) {
+                    hazardSynth.triggerAttackRelease('G2', '8n');
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 3. UI 控制與排行榜
+        // ==========================================
+        function setMode(mode) {
+            settings.mode = mode;
+            saveSettings();
+            updateSettingsUI();
+            updateHUD();
+        }
+
+        function setDifficulty(diff) {
+            settings.difficulty = diff;
+            saveSettings();
+            updateSettingsUI();
+        }
+
+        function toggleHazards() {
+            settings.hazardsEnabled = document.getElementById('set-hazards').checked;
+            saveSettings();
+        }
+
+        function toggleSound() {
+            settings.soundEnabled = !settings.soundEnabled;
+            saveSettings();
+            updateSettingsUI();
+            if (settings.soundEnabled && typeof Tone !== 'undefined') {
+                Tone.start().catch(() => {});
+                playCatchSound(2);
+            }
+        }
+
+        function toggleSoundFromSettings() {
+            settings.soundEnabled = document.getElementById('set-sound').checked;
+            saveSettings();
+            updateSettingsUI();
+            if (settings.soundEnabled && typeof Tone !== 'undefined') {
+                Tone.start().catch(() => {});
+                playCatchSound(2);
+            }
+        }
+
+        function togglePerfMode() {
+            settings.perfMode = document.getElementById('set-perf').checked;
+            saveSettings();
+            resizeCanvas();
+        }
+
+        function updateSettingsUI() {
+            const activeCls = 'bg-indigo-500 text-white border-indigo-700 shadow-sm';
+            const inactiveCls = 'bg-white/80 text-indigo-800 border-indigo-300 hover:bg-white';
+
+            ['timed', 'lives'].forEach(m => {
+                const qBtn = document.getElementById(`quick-mode-${m}`);
+                const sBtn = document.getElementById(`set-mode-${m}`);
+                if (qBtn) qBtn.className = `py-2.5 px-2 rounded-xl border-2 text-xs sm:text-sm font-black transition flex flex-col items-center gap-0.5 ${settings.mode === m ? activeCls : inactiveCls}`;
+                if (sBtn) sBtn.className = `py-2 rounded-xl border-2 text-xs font-black transition ${settings.mode === m ? activeCls : inactiveCls}`;
+            });
+
+            ['easy', 'normal', 'hard'].forEach(d => {
+                const btn = document.getElementById(`set-diff-${d}`);
+                if (btn) btn.className = `py-2 rounded-xl border-2 text-xs font-black transition ${settings.difficulty === d ? activeCls : inactiveCls}`;
+            });
+
+            const hEl = document.getElementById('set-hazards');
+            if (hEl) hEl.checked = settings.hazardsEnabled;
+            const sEl = document.getElementById('set-sound');
+            if (sEl) sEl.checked = settings.soundEnabled;
+            const pEl = document.getElementById('set-perf');
+            if (pEl) pEl.checked = settings.perfMode;
+
+            const soundBtn = document.getElementById('sound-btn');
+            if (soundBtn) soundBtn.textContent = settings.soundEnabled ? '🔊' : '🔇';
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-score').textContent = score;
+            document.getElementById('hud-best').textContent = bestScores[settings.mode] || 0;
+            if (settings.mode === 'timed') {
+                document.getElementById('hud-mode-label').textContent = '⏱️ 剩餘時間';
+                document.getElementById('hud-mode-value').textContent = `${timeLeft}s`;
+            } else {
+                document.getElementById('hud-mode-label').textContent = '❤️ 剩餘生命';
+                document.getElementById('hud-mode-value').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+            }
+        }
+
+        function openSettings() {
+            wasPlayingBeforeSettings = (gameState === 'playing');
+            if (wasPlayingBeforeSettings) gameState = 'paused';
+            updateSettingsUI();
+            const el = document.getElementById('settings-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeSettings() {
+            const el = document.getElementById('settings-overlay');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            if (wasPlayingBeforeSettings && gameState === 'paused') {
+                gameState = 'playing';
+                lastSpawnAt = performance.now();
+                wasPlayingBeforeSettings = false;
+            }
+        }
+
+        function openLeaderboard() {
+            wasPlayingBeforeLb = (gameState === 'playing');
+            if (wasPlayingBeforeLb) gameState = 'paused';
+            lbActiveTab = settings.mode;
+            renderLeaderboard();
+            const el = document.getElementById('leaderboard-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeLeaderboard() {
+            const el = document.getElementById('leaderboard-overlay');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            if (wasPlayingBeforeLb && gameState === 'paused') {
+                gameState = 'playing';
+                lastSpawnAt = performance.now();
+                wasPlayingBeforeLb = false;
+            }
+        }
+
+        function switchLeaderboardTab(mode) {
+            lbActiveTab = mode;
+            renderLeaderboard();
+        }
+
+        function clearLeaderboard() {
+            leaderboards[lbActiveTab] = [];
+            try {
+                localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboards));
+            } catch (e) {}
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const activeCls = 'bg-indigo-500 text-white border-indigo-700 shadow-sm';
+            const inactiveCls = 'bg-white/80 text-indigo-800 border-indigo-300 hover:bg-white';
+            document.getElementById('lb-tab-timed').className = `py-2 rounded-xl border-2 text-xs font-black transition ${lbActiveTab === 'timed' ? activeCls : inactiveCls}`;
+            document.getElementById('lb-tab-lives').className = `py-2 rounded-xl border-2 text-xs font-black transition ${lbActiveTab === 'lives' ? activeCls : inactiveCls}`;
+
+            const listEl = document.getElementById('leaderboard-list');
+            const rows = leaderboards[lbActiveTab] || [];
+            if (rows.length === 0) {
+                listEl.innerHTML = `<div class="bg-white/80 border-2 border-dashed border-indigo-300 rounded-2xl p-8 text-center text-sm font-bold text-indigo-700/80">目前還沒有紀錄，快去接星星挑戰第一名吧！</div>`;
+                return;
+            }
+
+            const diffLabel = { easy: '輕鬆', normal: '普通', hard: '挑戰' };
+            const medals = ['🥇', '🥈', '🥉'];
+
+            listEl.innerHTML = rows.map((item, idx) => {
+                const rankBadge = idx < 3
+                    ? `<span class="text-xl w-8 text-center">${medals[idx]}</span>`
+                    : `<span class="w-8 h-7 rounded-lg bg-indigo-200/80 text-indigo-900 font-game text-xs font-bold flex items-center justify-center">${idx + 1}</span>`;
+                const rowBg = idx === 0
+                    ? 'bg-amber-100 border-amber-400'
+                    : (idx < 3 ? 'bg-white border-indigo-300' : 'bg-white/85 border-indigo-200');
+                return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border-2 ${rowBg}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${rankBadge}
+                            <div>
+                                <div class="font-game text-xl font-bold text-indigo-900 leading-none">${item.score} <span class="text-[10px] font-sans font-bold text-indigo-700">分</span></div>
+                                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${diffLabel[item.difficulty] || '普通'} ｜ ${item.maxCombo || 0} 連擊 ｜ ${item.date || ''}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 4. 遊戲流程控制
+        // ==========================================
+        function startGame() {
+            if (settings.soundEnabled && typeof Tone !== 'undefined') {
+                Tone.start().catch(() => {});
+            }
+            score = 0;
+            lives = 3;
+            timeLeft = 60;
+            comboCount = 0;
+            maxCombo = 0;
+            fallingItems = [];
+            particles = [];
+            floatingTexts = [];
+            basket.x = width / 2;
+            gameState = 'playing';
+            lastSpawnAt = performance.now();
+
+            document.getElementById('start-overlay').classList.add('hidden');
+            document.getElementById('start-overlay').classList.remove('flex');
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('gameover-overlay').classList.remove('flex');
+
+            if (timerId) clearInterval(timerId);
+            if (settings.mode === 'timed') {
+                timerId = setInterval(() => {
+                    if (gameState !== 'playing') return;
+                    timeLeft--;
+                    updateHUD();
+                    if (timeLeft <= 0) {
+                        endGame('⏱️ 時間到！', '60 秒接星星挑戰完成！', '🎉');
+                    }
+                }, 1000);
+            }
+            updateHUD();
+        }
+
+        function endGame(title, reason, emoji) {
+            if (gameState === 'gameover') return;
+            gameState = 'gameover';
+            if (timerId) clearInterval(timerId);
+            saveBestScore();
+            saveScoreToLeaderboard();
+            updateHUD();
+
+            document.getElementById('go-emoji').textContent = emoji;
+            document.getElementById('go-title').textContent = title;
+            document.getElementById('go-reason').textContent = reason;
+            document.getElementById('go-score').textContent = score;
+            document.getElementById('go-combo').textContent = maxCombo;
+
+            const el = document.getElementById('gameover-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function backToMenu() {
+            gameState = 'menu';
+            if (timerId) clearInterval(timerId);
+            fallingItems = [];
+            particles = [];
+            floatingTexts = [];
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('gameover-overlay').classList.remove('flex');
+            const s = document.getElementById('start-overlay');
+            s.classList.remove('hidden');
+            s.classList.add('flex');
+        }
+
+        // ==========================================
+        // 5. 生成掉落物、粒子與背景星空
+        // ==========================================
+        function initBgStars() {
+            bgStars = [];
+            const count = settings.perfMode ? 35 : 70;
+            for (let i = 0; i < count; i++) {
+                bgStars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 0.8 + Math.random() * 1.8,
+                    alpha: 0.25 + Math.random() * 0.65,
+                    speed: 0.002 + Math.random() * 0.004
+                });
+            }
+        }
+
+        function pickGoodItem() {
+            const totalW = GOOD_ITEMS.reduce((sum, it) => sum + it.weight, 0);
+            let r = Math.random() * totalW;
+            for (const it of GOOD_ITEMS) {
+                r -= it.weight;
+                if (r <= 0) return it;
+            }
+            return GOOD_ITEMS[0];
+        }
+
+        function spawnItem() {
+            const cfg = DIFFICULTIES[settings.difficulty] || DIFFICULTIES.normal;
+            const isHazard = settings.hazardsEnabled && Math.random() < cfg.hazardChance;
+            const margin = 36;
+            const x = margin + Math.random() * Math.max(80, width - margin * 2);
+            const vy = cfg.minSpeed + Math.random() * (cfg.maxSpeed - cfg.minSpeed);
+
+            if (isHazard) {
+                const hz = HAZARD_ITEMS[Math.floor(Math.random() * HAZARD_ITEMS.length)];
+                fallingItems.push({
+                    x, y: -36, vy,
+                    radius: 26,
+                    isHazard: true,
+                    emoji: hz.emoji,
+                    color: hz.color,
+                    points: 0
+                });
+            } else {
+                const g = pickGoodItem();
+                fallingItems.push({
+                    x, y: -36, vy,
+                    radius: 24,
+                    isHazard: false,
+                    emoji: g.emoji,
+                    color: g.color,
+                    points: g.score
+                });
+            }
+        }
+
+        function spawnSparkles(x, y, color, count = 10) {
+            const maxParticles = settings.perfMode ? 40 : 100;
+            const actualCount = settings.perfMode ? Math.min(5, count) : count;
+            for (let i = 0; i < actualCount; i++) {
+                if (particles.length >= maxParticles) particles.shift();
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    size: 2.5 + Math.random() * 4,
+                    color,
+                    alpha: 1,
+                    life: 20 + Math.floor(Math.random() * 12)
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#fde047', size = 24) {
+            floatingTexts.push({ x, y, text, color, size, alpha: 1, vy: -2.0 });
+        }
+
+        // ==========================================
+        // 6. 畫布尺寸、輸入控制與主迴圈
+        // ==========================================
+        function resizeCanvas() {
+            if (!canvas) return;
+            dpr = settings.perfMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            basket.width = Math.max(82, Math.min(115, width * 0.16));
+            basket.y = height - Math.max(76, height * 0.11);
+            if (!basket.x) basket.x = width / 2;
+            basket.x = Math.max(basket.width / 2, Math.min(width - basket.width / 2, basket.x));
+            initBgStars();
+        }
+
+        function bindInputs() {
+            const setBasketX = (clientX) => {
+                const half = basket.width / 2;
+                basket.x = Math.max(half, Math.min(width - half, clientX));
+            };
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (gameState === 'playing') setBasketX(e.clientX);
+            });
+            canvas.addEventListener('touchstart', (e) => {
+                if (gameState === 'playing' && e.touches.length > 0) setBasketX(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (gameState === 'playing' && e.touches.length > 0) {
+                    setBasketX(e.touches[0].clientX);
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            window.addEventListener('keydown', (e) => {
+                if (gameState !== 'playing') return;
+                const step = 36;
+                if (e.key === 'ArrowLeft') setBasketX(basket.x - step);
+                if (e.key === 'ArrowRight') setBasketX(basket.x + step);
+            });
+        }
+
+        function updateAndDraw(now) {
+            ctx.clearRect(0, 0, width, height);
+
+            // 背景閃爍星星
+            for (let i = 0; i < bgStars.length; i++) {
+                const s = bgStars[i];
+                const twinkle = 0.5 + 0.5 * Math.sin(now * s.speed + i);
+                ctx.globalAlpha = s.alpha * twinkle;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            const cfg = DIFFICULTIES[settings.difficulty] || DIFFICULTIES.normal;
+
+            if (gameState === 'playing') {
+                if (now - lastSpawnAt >= cfg.spawnMs) {
+                    spawnItem();
+                    lastSpawnAt = now;
+                }
+
+                // 更新與繪製掉落物
+                for (let i = fallingItems.length - 1; i >= 0; i--) {
+                    const it = fallingItems[i];
+                    it.y += it.vy;
+
+                    // 籃子碰撞偵測
+                    const dx = Math.abs(it.x - basket.x);
+                    const dy = Math.abs(it.y - basket.y);
+                    if (dx <= basket.width / 2 + 12 && dy <= 34) {
+                        if (it.isHazard) {
+                            comboCount = 0;
+                            playHazardSound();
+                            spawnSparkles(it.x, it.y, '#ef4444', 16);
+                            if (settings.mode === 'lives') {
+                                lives--;
+                                updateHUD();
+                                spawnFloatingText(it.x, it.y - 20, '💥 扣 1 條命!', '#fca5a5', 22);
+                                if (lives <= 0) {
+                                    endGame('💥 生命用完了！', '不小心接到太多炸彈或烏雲囉！', '😢');
+                                }
+                            } else {
+                                score = Math.max(0, score - 2);
+                                updateHUD();
+                                spawnFloatingText(it.x, it.y - 20, '-2', '#fca5a5', 26);
+                            }
+                        } else {
+                            comboCount++;
+                            if (comboCount > maxCombo) maxCombo = comboCount;
+                            let gained = it.points;
+                            if (comboCount >= 5) {
+                                gained += 1;
+                                if (comboCount % 5 === 0) {
+                                    spawnFloatingText(basket.x, basket.y - 56, `🔥 ${comboCount} 連擊!`, '#fbbf24', 24);
+                                }
+                            }
+                            score += gained;
+                            saveBestScore();
+                            updateHUD();
+                            playCatchSound(Math.floor(comboCount / 2));
+                            spawnSparkles(it.x, it.y, it.color, 10);
+                            spawnFloatingText(it.x, it.y - 20, `+${gained}`, '#fef08a', 24);
+                        }
+                        fallingItems.splice(i, 1);
+                        continue;
+                    }
+
+                    // 掉出畫面底部
+                    if (it.y > height + 40) {
+                        if (!it.isHazard && settings.mode === 'lives') {
+                            comboCount = 0;
+                            // 只有接到炸彈才扣命，漏接星星不扣命（對小朋友更友善、紓壓）
+                        }
+                        fallingItems.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.font = `${Math.round(it.radius * 1.9)}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(it.emoji, it.x, it.y);
+                }
+
+                // 繪製接星星小籃子
+                ctx.font = `${Math.round(basket.width * 0.78)}px serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🧺', basket.x, basket.y);
+            }
+
+            // 粒子特效
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18;
+                p.life--;
+                p.alpha = Math.max(0, p.life / 24);
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 浮動文字
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy;
+                ft.alpha -= 0.028;
+                if (ft.alpha <= 0) {
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = `900 ${ft.size}px 'Noto Sans TC', 'Fredoka', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            requestAnimationFrame(updateAndDraw);
+        }
+
+        window.onload = function () {
+            canvas = document.getElementById('game-canvas');
+            ctx = canvas.getContext('2d');
+            loadSavedData();
+            resizeCanvas();
+            bindInputs();
+            window.addEventListener('resize', resizeCanvas);
+            requestAnimationFrame(updateAndDraw);
+        };
+    </script>
+</body>
+</html>

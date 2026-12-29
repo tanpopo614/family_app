@@ -106,10 +106,10 @@
                     <button id="sound-toggle-btn" type="button" onclick="toggleSound()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 px-3 py-2 rounded-2xl text-sm font-bold" title="音效開關">
                         <i id="sound-icon" class="fa-solid fa-volume-high"></i>
                     </button>
-                    <a href="fruit_slice_game.html" target="_blank" rel="noopener noreferrer" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
-                        <span>🍉</span>
-                        <span>切水果</span>
-                    </a>
+                    <button type="button" onclick="openGamesModal()" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
+                        <span>🎮</span>
+                        <span>小遊戲</span>
+                    </button>
                     <button type="button" onclick="openQuizModal()" class="btn-3d bg-purple-500 hover:bg-purple-400 text-white border-2 border-purple-700 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-1.5">
                         <i class="fa-solid fa-bolt text-yellow-300"></i>
                         <span>加分小遊戲</span>
@@ -179,11 +179,11 @@
                             <i class="fa-solid fa-gamepad text-xl"></i>
                             <span>開始遊戲時間倒數</span>
                         </button>
-                        <a href="fruit_slice_game.html" target="_blank" rel="noopener noreferrer"
+                        <button type="button" onclick="openGamesModal()"
                             class="w-full btn-3d bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 rounded-2xl py-2.5 px-4 font-black text-sm flex items-center justify-center gap-2">
-                            <span>🍉</span>
-                            <span>開啟切水果大作戰</span>
-                        </a>
+                            <span>🎮</span>
+                            <span>開啟小遊戲大廳（4 款）</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -375,163 +375,42 @@
     </div>
 
     <!-- ==========================================
-         Modal 5: 家長設定（星期排程 + 出題範圍）
+         Modal 6: 小遊戲大廳（4 款獨立小遊戲）
     =========================================== -->
-    <div id="parent-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
-        <div class="animate-pop bg-white rounded-3xl border-4 border-slate-300 max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-slate-800 px-5 py-4 flex items-center justify-between text-white">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-gear text-xl text-amber-400"></i>
-                    <h3 class="text-lg font-black">家長設定</h3>
+    <div id="games-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="animate-pop bg-white rounded-3xl border-4 border-rose-300 max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🎮</span>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-black text-slate-800">小遊戲大廳</h3>
+                        <p class="text-xs font-bold text-slate-500">選擇一款喜歡的小遊戲吧！</p>
+                    </div>
                 </div>
-                <button type="button" onclick="closeParentModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+                <button type="button" onclick="closeGamesModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
             </div>
 
-            <!-- 頁籤切換 -->
-            <div class="bg-slate-100 px-5 py-2.5 flex gap-2 border-b-2 border-slate-200">
-                <button type="button" id="ptab-tasks" onclick="switchParentTab('tasks')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 transition">
-                    📅 任務與星期排程
-                </button>
-                <button type="button" id="ptab-scopes" onclick="switchParentTab('scopes')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 transition">
-                    🎯 加分題出題範圍
-                </button>
-            </div>
-
-            <!-- 頁籤內容 1：任務與星期排程 -->
-            <div id="pcontent-tasks" class="p-5 overflow-y-auto flex-1 space-y-5">
-                <!-- 管理工具按鈕（已移至時間設定上方） -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <button type="button" onclick="restoreDefaultTasks()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 py-2.5 px-2 rounded-xl text-xs font-black">恢復預設清單</button>
-                    <button type="button" onclick="resetTodayProgress()" class="btn-3d bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 py-2.5 px-2 rounded-xl text-xs font-black">重置今日進度</button>
-                    <button type="button" onclick="generateSampleHistory()" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border-2 border-indigo-300 py-2.5 px-2 rounded-xl text-xs font-black">產生測試紀錄</button>
-                    <button type="button" onclick="clearHistory()" class="btn-3d bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 py-2.5 px-2 rounded-xl text-xs font-black">清除歷史紀錄</button>
-                </div>
-
-                <!-- 遊戲時間與加分設定（整齊 4 格） -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 space-y-1.5">
-                        <label class="block text-xs font-black text-sky-800">🎮 每日基礎遊戲時間</label>
-                        <select id="set-base-mins" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-sky-300 bg-white font-black text-sm">
-                            <option value="0">0 分鐘</option>
-                            <option value="10">10 分鐘</option>
-                            <option value="15">15 分鐘</option>
-                            <option value="20">20 分鐘</option>
-                            <option value="25">25 分鐘</option>
-                            <option value="30">30 分鐘</option>
-                        </select>
-                        <div id="set-per-task-hint" class="text-[10px] font-bold text-sky-700/90">自動依今日任務數均分</div>
-                    </div>
-                    <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5">
-                        <label class="block text-xs font-black text-emerald-800 mb-1.5">⏱️ 每日遊戲時間上限</label>
-                        <select id="set-max-mins" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-emerald-300 bg-white font-black text-sm">
-                            <option value="20">20 分鐘</option>
-                            <option value="30">30 分鐘</option>
-                            <option value="45">45 分鐘</option>
-                            <option value="60">60 分鐘</option>
-                        </select>
-                    </div>
-                    <div class="bg-fuchsia-50 border-2 border-fuchsia-200 rounded-2xl p-3.5">
-                        <label class="block text-xs font-black text-fuchsia-800 mb-1.5">🎯 每日加分題上限</label>
-                        <select id="set-bonus-limit" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-fuchsia-300 bg-white font-black text-sm">
-                            <option value="10">10 題</option>
-                            <option value="20">20 題</option>
-                            <option value="40">40 題</option>
-                            <option value="60">60 題</option>
-                        </select>
-                    </div>
-                    <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3.5">
-                        <label class="block text-xs font-black text-purple-800 mb-1.5">⚡ 答對 1 題加分</label>
-                        <select id="set-bonus-mins" onchange="saveParentSettings()" class="w-full p-2 rounded-xl border-2 border-purple-300 bg-white font-black text-sm">
-                            <option value="0.5">0.5 分鐘</option>
-                            <option value="1">1 分鐘</option>
-                            <option value="2">2 分鐘</option>
-                            <option value="3">3 分鐘</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 新增任務區（含星期快速勾選） -->
-                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
-                    <div class="text-sm font-black text-slate-800">➕ 新增任務</div>
-                    <div class="flex gap-2">
-                        <input id="new-task-icon" type="text" value="⭐" maxlength="2" class="w-12 text-center rounded-xl border-2 border-slate-300 text-lg font-bold focus:outline-none bg-white">
-                        <input id="new-task-title" type="text" placeholder="輸入新任務名稱..." class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold focus:border-sky-500 focus:outline-none bg-white">
-                        <button type="button" onclick="addTask()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 px-4 py-2 rounded-xl text-sm font-black shrink-0">新增</button>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5" id="new-task-days-bar"></div>
-                        <div class="flex gap-1.5">
-                            <button type="button" onclick="setNewTaskDaysPreset('all')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-black">每天</button>
-                            <button type="button" onclick="setNewTaskDaysPreset('weekdays')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-black">一~五</button>
-                            <button type="button" onclick="setNewTaskDaysPreset('weekend')" class="px-2.5 py-1 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-black">六~日</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 任務列表（每項都有一～日七顆圓形按鈕） -->
-                <div class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-sm font-black text-slate-800">📋 任務排程清單（點擊星期圓鈕即可開關）</h4>
-                    </div>
-                    <div id="parent-task-list" class="space-y-2.5"></div>
-                </div>
-
-                <!-- 修改家長登入密碼 -->
-                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2.5">
-                    <div class="text-sm font-black text-slate-800">🔐 修改家長登入密碼</div>
-                    <p class="text-[11px] font-bold text-slate-500">設定新的 4 位數數字密碼（修改後下次登入即生效）。</p>
-                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                        <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="輸入新 4 位數密碼"
-                            class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-game tracking-widest focus:border-slate-600 focus:outline-none bg-white text-center">
-                        <input id="confirm-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="再次確認新密碼"
-                            class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-game tracking-widest focus:border-slate-600 focus:outline-none bg-white text-center">
-                        <button type="button" onclick="changeParentPin()" class="btn-3d bg-slate-800 hover:bg-slate-700 text-white border-2 border-slate-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-black shrink-0">
-                            儲存新密碼
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 備份與還原（匯出 / 匯入 JSON） -->
-                <div class="bg-emerald-50/70 border-2 border-emerald-200 rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <div class="text-sm font-black text-emerald-900">💾 資料備份與還原</div>
-                            <p class="text-[11px] font-bold text-emerald-700">可將所有任務、設定與統計報表匯出成檔案備份，或還原到其他裝置。</p>
-                        </div>
-                        <label class="flex items-center gap-2 bg-white border border-emerald-300 rounded-xl px-3 py-1.5 cursor-pointer text-xs font-black text-emerald-800 shrink-0">
-                            <input type="checkbox" id="set-auto-export" onchange="saveParentSettings()" class="accent-emerald-600 w-4 h-4">
-                            <span>每日通關時自動下載備份</span>
-                        </label>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <button type="button" onclick="exportBackup(false)" class="btn-3d bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-800 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-download"></i>
-                            <span>匯出備份檔 (.json)</span>
-                        </button>
-                        <button type="button" onclick="triggerImportBackup()" class="btn-3d bg-white hover:bg-emerald-50 text-emerald-800 border-2 border-emerald-400 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-upload"></i>
-                            <span>匯入還原備份檔</span>
-                        </button>
-                        <input type="file" id="import-file-input" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
-                    </div>
-                </div>
-            </div>
-
-            <!-- 頁籤內容 2：加分題出題範圍 -->
-            <div id="pcontent-scopes" class="hidden p-5 overflow-y-auto flex-1 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
-                    <p class="text-xs font-bold text-purple-900">快速切換出題範圍（自動儲存）：</p>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="applyFinalExamScopes()" class="btn-3d px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-700 text-xs font-black">
-                            🎯 一鍵套用四年級期末考範圍
-                        </button>
-                        <button type="button" onclick="applyAllScopes()" class="btn-3d px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-300 text-xs font-black">
-                            📚 全學期全選
-                        </button>
-                    </div>
-                </div>
-                <p class="text-xs font-bold text-slate-500">勾選小朋友今日要練習的課次或單元，加分小遊戲將嚴格只從已勾選的範圍內隨機出題。</p>
-                <div id="parent-scope-container" class="space-y-3"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <a href="fruit_slice_game.html" target="_blank" rel="noopener noreferrer"
+                    class="btn-3d bg-gradient-to-b from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border-2 border-amber-400 rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <span class="text-4xl">🍉</span>
+                    <span class="text-sm font-black text-amber-900">切水果</span>
+                </a>
+                <a href="star_catch_game.html" target="_blank" rel="noopener noreferrer"
+                    class="btn-3d bg-gradient-to-b from-indigo-50 to-sky-100 hover:from-indigo-100 hover:to-sky-200 border-2 border-indigo-400 rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <span class="text-4xl">⭐</span>
+                    <span class="text-sm font-black text-indigo-900">接星星</span>
+                </a>
+                <a href="whack_a_mole_game.html" target="_blank" rel="noopener noreferrer"
+                    class="btn-3d bg-gradient-to-b from-emerald-50 to-lime-100 hover:from-emerald-100 hover:to-lime-200 border-2 border-emerald-400 rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <span class="text-4xl">🐹</span>
+                    <span class="text-sm font-black text-emerald-900">打地鼠</span>
+                </a>
+                <a href="memory_match_game.html" target="_blank" rel="noopener noreferrer"
+                    class="btn-3d bg-gradient-to-b from-pink-50 to-rose-100 hover:from-pink-100 hover:to-rose-200 border-2 border-pink-400 rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <span class="text-4xl">🃏</span>
+                    <span class="text-sm font-black text-pink-900">翻牌</span>
+                </a>
             </div>
         </div>
     </div>
@@ -1030,7 +909,8 @@
                 selectedScopes: getDefaultSelectedScopes(),
                 history: {},
                 wrongQuestionsQueue: [], // 錯題複習佇列：{ key, question, dueDate }
-                wrongUnitStats: {} // 錯題單元統計：{ [unitKey]: { subject, unit, count } }
+                wrongUnitStats: {}, // 錯題單元統計：{ [unitKey]: { subject, unit, count } }
+                recentCorrectQuestionIds: {} // 近 7 天內已答對的靜態題目：{ [questionId]: 'YYYY-MM-DD' }
             };
         }
 
@@ -1062,6 +942,13 @@
             if (!appState.wrongUnitStats || typeof appState.wrongUnitStats !== 'object') {
                 appState.wrongUnitStats = {};
             }
+            if (!appState.recentCorrectQuestionIds || typeof appState.recentCorrectQuestionIds !== 'object') {
+                appState.recentCorrectQuestionIds = {};
+            }
+            // 自動清除超過 7 天的已答對紀錄
+            pruneRecentCorrectQuestions();
+            // 同步載入記憶體集合（供本輪出題使用）
+            usedQuestionIds = new Set(Object.keys(appState.recentCorrectQuestionIds));
 
             // 跨日自動重置勾選與加分題計數
             if (appState.lastDate !== todayKey) {
@@ -1086,6 +973,24 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {}
+        }
+
+        function pruneRecentCorrectQuestions() {
+            if (!appState || !appState.recentCorrectQuestionIds) return;
+            const now = new Date();
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+            Object.keys(appState.recentCorrectQuestionIds).forEach(qId => {
+                const dateStr = appState.recentCorrectQuestionIds[qId];
+                if (!dateStr) {
+                    delete appState.recentCorrectQuestionIds[qId];
+                    return;
+                }
+                const parsed = new Date(dateStr + 'T00:00:00').getTime();
+                if (isNaN(parsed) || (todayMidnight - parsed) >= sevenDaysMs) {
+                    delete appState.recentCorrectQuestionIds[qId];
+                }
+            });
         }
 
         function getTasksForDay(dayNum) {
@@ -1346,6 +1251,16 @@
             document.getElementById('timer-modal').classList.remove('flex');
         }
 
+        function openGamesModal() {
+            document.getElementById('games-modal').classList.remove('hidden');
+            document.getElementById('games-modal').classList.add('flex');
+        }
+
+        function closeGamesModal() {
+            document.getElementById('games-modal').classList.add('hidden');
+            document.getElementById('games-modal').classList.remove('flex');
+        }
+
         function updateTimerDisplay() {
             const m = Math.floor(timerSecondsLeft / 60);
             const s = timerSecondsLeft % 60;
@@ -1524,9 +1439,11 @@
                 return;
             }
 
-            // 國語、自然、社會：優先使用「防重複洗牌機制」，一輪做完後自動啟用智慧變體產生器（確保無限不重複、選項自動重洗）
+            // 國語、自然、社會：優先排除「近 7 天內已答對」與本輪已出過的題目；若該範圍已全數答完，則自動啟用智慧變體產生器
+            pruneRecentCorrectQuestions();
+            const recentMap = appState.recentCorrectQuestionIds || {};
             const pool = QUIZ_QUESTIONS.filter(q => q.subject === chosenSub && subScopes.includes(q.scopeId));
-            let available = pool.filter(q => !usedQuestionIds.has(q.id));
+            let available = pool.filter(q => !recentMap[q.id] && !usedQuestionIds.has(q.id));
             if (available.length > 0) {
                 currentQuestion = available[Math.floor(Math.random() * available.length)];
                 usedQuestionIds.add(currentQuestion.id);
@@ -1595,6 +1512,15 @@
                 // 若是錯題複習且答對了，就從錯題佇列中移除
                 if (currentQuestion._isReview && Array.isArray(appState.wrongQuestionsQueue)) {
                     appState.wrongQuestionsQueue = appState.wrongQuestionsQueue.filter(item => item.key !== currentQuestion._reviewKey);
+                    saveState();
+                }
+                // 記錄靜態題目為「今日已答對」，確保 7 天內不會重複出現
+                if (!currentQuestion._isReview && !currentQuestion._isDailyFourOps && currentQuestion.id && !String(currentQuestion.id).includes('_dyn_')) {
+                    if (!appState.recentCorrectQuestionIds || typeof appState.recentCorrectQuestionIds !== 'object') {
+                        appState.recentCorrectQuestionIds = {};
+                    }
+                    appState.recentCorrectQuestionIds[currentQuestion.id] = getDateKey(new Date());
+                    usedQuestionIds.add(currentQuestion.id);
                     saveState();
                 }
                 const cap = appState.maxGameMinutes ?? 30;
