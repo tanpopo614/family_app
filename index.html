@@ -375,6 +375,154 @@
     </div>
 
     <!-- ==========================================
+         Modal 5: 家長設定視窗（補回）
+    =========================================== -->
+    <div id="parent-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="animate-pop bg-white rounded-3xl border-4 border-slate-400 max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-slate-800 px-5 py-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-gear text-2xl text-amber-300"></i>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-black">家長設定後台</h3>
+                        <p class="text-xs font-bold text-slate-300">管理每日任務、星期排程、遊戲時間與加分題範圍</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeParentModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+            </div>
+
+            <!-- 頁籤切換 -->
+            <div class="bg-slate-100 px-5 py-3 border-b-2 border-slate-200 flex items-center gap-2 flex-wrap">
+                <button id="ptab-tasks" type="button" onclick="switchParentTab('tasks')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 bg-slate-800 text-white border-slate-900 transition">
+                    📋 任務與時間設定
+                </button>
+                <button id="ptab-scopes" type="button" onclick="switchParentTab('scopes')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border-2 bg-white text-slate-600 border-slate-300 transition">
+                    🎯 加分題出題範圍
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex-1 space-y-6">
+                <!-- 頁籤 A：任務與時間設定 -->
+                <div id="pcontent-tasks" class="space-y-6">
+                    <!-- 遊戲時間與獎勵設定 -->
+                    <section class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 space-y-3">
+                        <h4 class="text-sm font-black text-sky-900">⏱️ 遊戲時間與加分獎勵設定</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <label class="space-y-1">
+                                <span class="block text-xs font-bold text-slate-600">基礎遊戲時間（分）</span>
+                                <input id="set-base-mins" type="number" min="0" step="1" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-game text-sm font-bold">
+                            </label>
+                            <label class="space-y-1">
+                                <span class="block text-xs font-bold text-slate-600">今日上限時間（分）</span>
+                                <input id="set-max-mins" type="number" min="0" step="1" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-game text-sm font-bold">
+                            </label>
+                            <label class="space-y-1">
+                                <span class="block text-xs font-bold text-slate-600">答對 1 題加（分）</span>
+                                <input id="set-bonus-mins" type="number" min="0" step="0.5" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-game text-sm font-bold">
+                            </label>
+                            <label class="space-y-1">
+                                <span class="block text-xs font-bold text-slate-600">每日加分題上限</span>
+                                <input id="set-bonus-limit" type="number" min="1" step="1" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-game text-sm font-bold">
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span id="set-per-task-hint" class="text-xs font-bold text-sky-700"></span>
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                <input id="set-auto-export" type="checkbox" class="w-4 h-4 accent-sky-600">
+                                <span>通關時自動下載備份</span>
+                            </label>
+                        </div>
+                        <button type="button" onclick="saveParentSettings()" class="btn-3d bg-sky-600 hover:bg-sky-500 text-white border-2 border-sky-800 px-4 py-2 rounded-xl text-xs font-black">
+                            儲存時間設定
+                        </button>
+                    </section>
+
+                    <!-- 新增任務 -->
+                    <section class="bg-emerald-50/70 border-2 border-emerald-200 rounded-2xl p-4 space-y-3">
+                        <h4 class="text-sm font-black text-emerald-900">➕ 新增每日任務</h4>
+                        <div class="flex items-center gap-2">
+                            <input id="new-task-icon" type="text" maxlength="2" value="⭐" class="w-12 h-10 text-center rounded-xl border-2 border-slate-200 bg-white text-lg">
+                            <input id="new-task-title" type="text" placeholder="輸入任務名稱（例如：整理書包）" class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-sm font-bold">
+                            <button type="button" onclick="addTask()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-700 px-4 py-2 rounded-xl text-xs font-black shrink-0">
+                                新增
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div id="new-task-days-bar" class="flex items-center gap-1.5"></div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="setNewTaskDaysPreset('all')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black">每天</button>
+                                <button type="button" onclick="setNewTaskDaysPreset('weekdays')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black">平日</button>
+                                <button type="button" onclick="setNewTaskDaysPreset('weekends')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black">假日</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 現有任務清單 -->
+                    <section class="space-y-2.5">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <h4 class="text-sm font-black text-slate-800">📋 現有任務清單（可直接修改名稱、圖示與星期）</h4>
+                            <button type="button" onclick="restoreDefaultTasks()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 text-[11px] font-black">
+                                恢復預設 10 項
+                            </button>
+                        </div>
+                        <div id="parent-task-list" class="space-y-2.5"></div>
+                    </section>
+
+                    <!-- 變更家長密碼 -->
+                    <section class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
+                        <h4 class="text-sm font-black text-slate-800">🔐 變更家長密碼（4 位數數字）</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="輸入新密碼" class="px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-sm font-game">
+                            <input id="confirm-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="再輸入一次" class="px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-sm font-game">
+                            <button type="button" onclick="changeParentPin()" class="btn-3d bg-slate-700 hover:bg-slate-600 text-white border-2 border-slate-900 px-4 py-2 rounded-xl text-xs font-black">
+                                更新密碼
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- 備份與資料工具 -->
+                    <section class="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-4 space-y-3">
+                        <h4 class="text-sm font-black text-amber-900">💾 資料備份與工具</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="exportBackup(false)" class="btn-3d bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-600 px-3.5 py-2 rounded-xl text-xs font-black">
+                                📤 匯出備份檔 (.json)
+                            </button>
+                            <button type="button" onclick="triggerImportBackup()" class="btn-3d bg-white hover:bg-amber-50 text-amber-900 border-2 border-amber-400 px-3.5 py-2 rounded-xl text-xs font-black">
+                                📥 匯入還原
+                            </button>
+                            <input id="import-file-input" type="file" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
+                            <button type="button" onclick="resetTodayProgress()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs font-black">
+                                🔄 重置今日進度
+                            </button>
+                            <button type="button" onclick="generateSampleHistory()" class="px-3.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-300 text-xs font-black">
+                                🧪 產生測試紀錄
+                            </button>
+                            <button type="button" onclick="clearHistory()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 border border-slate-300 text-xs font-black">
+                                🗑️ 清除歷史紀錄
+                            </button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 頁籤 B：加分題出題範圍 -->
+                <div id="pcontent-scopes" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
+                        <span class="text-xs font-black text-purple-900">快速套用範圍：</span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="applyFinalExamScopes()" class="btn-3d bg-purple-500 hover:bg-purple-400 text-white border-2 border-purple-700 px-3 py-1.5 rounded-xl text-xs font-black">
+                                🎯 期末考範圍
+                            </button>
+                            <button type="button" onclick="applyAllScopes()" class="btn-3d bg-white hover:bg-purple-100 text-purple-800 border-2 border-purple-300 px-3 py-1.5 rounded-xl text-xs font-black">
+                                📚 全選所有單元
+                            </button>
+                        </div>
+                    </div>
+                    <div id="parent-scope-container" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
          Modal 6: 小遊戲大廳（4 款獨立小遊戲）
     =========================================== -->
     <div id="games-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
