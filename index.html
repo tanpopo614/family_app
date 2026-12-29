@@ -490,6 +490,9 @@
                                 📥 匯入還原
                             </button>
                             <input id="import-file-input" type="file" accept=".json,application/json" onchange="handleImportBackup(event)" class="hidden">
+                            <button type="button" onclick="inspectAndRecoverStorage()" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 text-xs font-black">
+                                🔍 檢查/救援舊資料
+                            </button>
                             <button type="button" onclick="resetTodayProgress()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs font-black">
                                 🔄 重置今日進度
                             </button>
@@ -1065,7 +1068,22 @@
         function loadState() {
             const todayKey = getDateKey(new Date());
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                let raw = localStorage.getItem(STORAGE_KEY);
+                // 若目前 key 沒有資料，自動搜尋並相容舊版 daily_quest_board* 的資料
+                if (!raw) {
+                    const legacyKeys = Object.keys(localStorage)
+                        .filter(k => k.startsWith('daily_quest') || k.startsWith('dailyQuest'))
+                        .sort()
+                        .reverse();
+                    for (const k of legacyKeys) {
+                        const val = localStorage.getItem(k);
+                        if (val && val.includes('"tasks"')) {
+                            raw = val;
+                            localStorage.setItem(STORAGE_KEY, val);
+                            break;
+                        }
+                    }
+                }
                 if (raw) {
                     appState = Object.assign(getDefaultState(), JSON.parse(raw));
                 } else {
@@ -2318,6 +2336,32 @@
                 }
             };
             reader.readAsText(file, 'utf-8');
+        }
+
+        function inspectAndRecoverStorage() {
+            try {
+                const allKeys = Object.keys(localStorage);
+                const questKeys = allKeys.filter(k => k.startsWith('daily_quest') || k.startsWith('dailyQuest'));
+                if (questKeys.length === 0) {
+                    showToast('此瀏覽器目前沒有找到舊的每日任務紀錄');
+                    return;
+                }
+                // 找到含有 tasks 的其他 key 並提示救援
+                const otherKey = questKeys.find(k => k !== STORAGE_KEY && (localStorage.getItem(k) || '').includes('"tasks"'));
+                if (otherKey) {
+                    const parsed = JSON.parse(localStorage.getItem(otherKey));
+                    appState = Object.assign(getDefaultState(), parsed);
+                    saveState();
+                    renderParentTaskList();
+                    renderParentScopes();
+                    renderAll();
+                    showToast(`✅ 已從舊紀錄「${otherKey}」救回設定！`);
+                } else {
+                    showToast(`已找到紀錄：${questKeys.join(', ')}`);
+                }
+            } catch (e) {
+                showToast('檢查資料時發生錯誤');
+            }
         }
 
         // ==========================================
